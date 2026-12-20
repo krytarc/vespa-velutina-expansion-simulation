@@ -17,10 +17,17 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from vespa_sim import COVER_KEYS, DEFAULT_CLEAN_DB, DEFAULT_ORIGIN, DEFAULT_RESULTS_DB, DEFAULT_SIM_ID
+from vespa_sim import (
+    COVER_KEYS,
+    DEFAULT_CLEAN_DB,
+    DEFAULT_ORIGIN,
+    DEFAULT_PARAM_ID,
+    DEFAULT_RESULTS_DB,
+    DEFAULT_SIM_ID,
+)
 from vespa_sim.clean_db import CleanDatabase
 from vespa_sim.results_db import ResultsDatabase
-from vespa_sim.seed_defaults import seed_default_data
+from vespa_sim.seed_defaults import DEFAULT_MODEL_PARAMS, seed_default_data
 
 from .worker import SimulationWorker
 
@@ -100,11 +107,27 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        if seed_on_startup and not rdb_path.is_file():
+        if seed_on_startup:
             seed_default_data(cdb_path, rdb_path, run_initial_sim=False)
         state.clean_db = CleanDatabase(cdb_path)
         state.results_db = ResultsDatabase(rdb_path)
         state.worker = SimulationWorker(state.clean_db, state.results_db, max_workers=2)
+        if seed_on_startup:
+            existing_default = state.results_db.get_simulation(DEFAULT_SIM_ID)
+            if existing_default is None:
+                state.results_db.create_simulation(
+                    sim_id=DEFAULT_SIM_ID,
+                    name="Default (2004-2035)",
+                    param_set_id=DEFAULT_PARAM_ID,
+                    params=DEFAULT_MODEL_PARAMS,
+                    seed=20261026,
+                    start_year=2004,
+                    end_year=2035,
+                    initial_colonies=[{"cell": list(DEFAULT_ORIGIN), "count": 1}],
+                )
+                state.worker.submit(DEFAULT_SIM_ID)
+            elif existing_default["status"] in ("queued", "running", "failed"):
+                state.worker.submit(DEFAULT_SIM_ID)
         state.cover_payload_cache = {}
         state.elevation_payload = None
         state.countries_payload = None

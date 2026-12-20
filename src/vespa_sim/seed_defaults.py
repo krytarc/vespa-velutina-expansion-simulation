@@ -56,17 +56,19 @@ def seed_default_data(
     run_initial_sim: bool = True,
 ) -> None:
     rdb = ResultsDatabase(results_db_path)
-    preset = rdb.save_parameter_set(
-        param_id="prm_default",
-        name="Default",
-        description="Domyślny zestaw parametrów modelu.",
-        source="default",
-        fitness_score=0.6192,
-        params=DEFAULT_MODEL_PARAMS,
-        masks=[1, 0, 0, 1, 0, 1, 1],
-        allowed_for_simulation=True,
-    )
-    print(f"[SEED] Parameter set saved: {preset['id']} (allowed={preset['allowed_for_simulation']})")
+    preset = rdb.get_parameter_set("prm_default")
+    if preset is None:
+        preset = rdb.save_parameter_set(
+            param_id="prm_default",
+            name="Default",
+            description="Domyślny zestaw parametrów modelu.",
+            source="default",
+            fitness_score=0.6192,
+            params=DEFAULT_MODEL_PARAMS,
+            masks=[1, 0, 0, 1, 0, 1, 1],
+            allowed_for_simulation=True,
+        )
+        print(f"[SEED] Parameter set saved: {preset['id']} (allowed={preset['allowed_for_simulation']})")
 
     if run_initial_sim and rdb.get_simulation("sim_default_2004_2035") is None:
         cdb = CleanDatabase(clean_db_path)
