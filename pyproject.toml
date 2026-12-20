@@ -1,5 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "vespa-velutina-expansion-simulation"
-version = "0.1.0"
-requires-python = ">=3.14"
-dependencies = []
+version = "0.2.0"
+description = "Vespa velutina nigrithorax European expansion simulator (C11 core, GP calibration, FastAPI + React/TS)"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "streamlit>=1.40",
+    "plotly>=5.24",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+]
+
+[project.scripts]
+vespa-gp = "genetic.runner:main"
+vespa-seed = "vespa_sim.seed_defaults:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vespa_sim", "genetic", "backend"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
