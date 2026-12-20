@@ -1,0 +1,82 @@
+{
+  "run_name": "kalibracja_domyslna",
+  "simulation": {
+    "start_year": 2004,
+    "end_year": 2013,
+    "dispersal_trials_per_source": 400,
+    "colony_draws": 10,
+    "mean_dispersal_km": 55.0,
+    "climate_cap": 2.0,
+    "carrying_capacity_per_km2": 0.18,
+    "car_dispersal": {
+      "mean_km": 150.0,
+      "std_km": 40.0
+    },
+    "long_dispersal": {
+      "mean_km": 300.0,
+      "std_km": 60.0
+    },
+    "removal_schedule": {
+      "mode": "exponential",
+      "start_year": 2005,
+      "initial_a": 0.02,
+      "max_a": 0.35,
+      "tau_years": 3.0
+    },
+    "initial_colonies": [
+      {
+        "cell": [275, 328],
+        "count": 1
+      }
+    ]
+  },
+  "fitness": {
+    "years": [2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013],
+    "radii": [2, 5],
+    "range_quantile": 0.95,
+    "range_weight": 0.25,
+    "density_pattern_weight": 0.25,
+    "dispersion_weight": 0.20,
+    "cell_sparsity_weight": 0.10,
+    "count_weight": 0.20,
+    "complexity_weight": 0.02,
+    "noise_weight": 0.50
+  },
+  "population_gate": {
+    "enabled": true,
+    "max_total_colonies": 50000,
+    "max_occupied_cells": 2500,
+    "max_detected_colonies": 8000
+  },
+  "replication_seeds": [101, 102, 103],
+  "algorithm": {
+    "population_size": 30,
+    "generations": 50,
+    "elite_count": 2,
+    "tournament_size": 3,
+    "crossover_rate": 0.80,
+    "mutation_rate": 0.25,
+    "mutation_sigma": 0.12,
+    "mask_flip_rate": 0.10,
+    "patience": 25,
+    "workers": 4,
+    "seed": 42
+  },
+  "bounds": {
+    "R0": [1.5, 10.0],
+    "b": [0.005, 0.25],
+    "terrain_gz_per_1000m": [0.01, 0.8],
+    "climate_k.BIO1": [0.5, 2.2],
+    "climate_k.BIO3": [0.5, 2.0],
+    "climate_k.BIO4": [0.5, 2.0],
+    "climate_k.BIO10": [0.5, 2.2],
+    "climate_k.BIO12": [0.5, 2.0],
+    "climate_k.BIO15": [0.5, 2.0],
+    "climate_k.BIO17": [0.5, 2.2],
+    "cover_weights.agriculture": [0.2, 1.0],
+    "cover_weights.forest": [0.05, 1.0],
+    "cover_weights.other": [0.0, 0.8],
+    "car_dispersal.probability": [0.001, 0.03],
+    "long_dispersal.probability": [0.0, 0.01]
+  }
+}
