@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface Props {
   years: number[];
@@ -19,6 +20,7 @@ export const TimelinePlayer: React.FC<Props> = ({
   playSpeedMs,
   onChangeSpeed,
 }) => {
+  const { t } = useI18n();
   if (years.length === 0) return null;
   return (
     <div className="player-bar">
@@ -27,18 +29,18 @@ export const TimelinePlayer: React.FC<Props> = ({
           type="button"
           className="btn btn-icon"
           onClick={() => onChangeYearIndex(Math.max(0, yearIndex - 1))}
-          aria-label="Poprzedni rok"
+          aria-label={t('prevYearAria')}
         >
           ◀
         </button>
         <button type="button" className="btn btn-play" onClick={onTogglePlay}>
-          {playing ? 'Pauza' : 'Odtwórz'}
+          {playing ? t('pause') : t('play')}
         </button>
         <button
           type="button"
           className="btn btn-icon"
           onClick={() => onChangeYearIndex(Math.min(years.length - 1, yearIndex + 1))}
-          aria-label="Następny rok"
+          aria-label={t('nextYearAria')}
         >
           ▶
         </button>
@@ -58,7 +60,7 @@ export const TimelinePlayer: React.FC<Props> = ({
           max={years.length - 1}
           value={yearIndex}
           onChange={(e) => onChangeYearIndex(Number(e.target.value))}
-          aria-label="Rok symulacji"
+          aria-label={t('simYearAria')}
         />
         <span>{years[years.length - 1]}</span>
       </div>

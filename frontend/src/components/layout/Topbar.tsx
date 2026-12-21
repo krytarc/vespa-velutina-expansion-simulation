@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { AppView, SimulationRecord, ThemeMode } from '../../types/simulator';
 
 interface Props {
@@ -20,6 +21,8 @@ export const Topbar: React.FC<Props> = ({
   theme,
   onToggleTheme,
 }) => {
+  const { lang, setLang, t } = useI18n();
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -28,27 +31,27 @@ export const Topbar: React.FC<Props> = ({
           <span>VESPA</span>
         </div>
 
-        <nav className="main-nav" aria-label="Nawigacja główna">
+        <nav className="main-nav" aria-label={t('mainNavAria')}>
           <button
             type="button"
             className={`nav-btn ${activeView === 'simulator' ? 'active' : ''}`}
             onClick={() => onChangeView('simulator')}
           >
-            Symulator
+            {t('navSimulator')}
           </button>
           <button
             type="button"
             className={`nav-btn ${activeView === 'guide' ? 'active' : ''}`}
             onClick={() => onChangeView('guide')}
           >
-            Przewodnik
+            {t('navGuide')}
           </button>
           <button
             type="button"
             className={`nav-btn ${activeView === 'technical' ? 'active' : ''}`}
             onClick={() => onChangeView('technical')}
           >
-            Dokumentacja techniczna
+            {t('navTechnical')}
           </button>
         </nav>
       </div>
@@ -58,29 +61,46 @@ export const Topbar: React.FC<Props> = ({
           type="button"
           className="active-sim-trigger"
           onClick={onOpenDrawer}
-          title="Otwórz listę symulacji, zadania w tle i kalibrację"
+          title={t('simSelectTooltip')}
         >
-          <span className="sim-trigger-label">Wybór symulacji</span>
+          <span className="sim-trigger-label">{t('simSelectLabel')}</span>
           <span className="sim-trigger-marquee">
             <span className="active-sim-name">
-              {activeSim ? activeSim.name : 'Brak wybranej symulacji'}
+              {activeSim ? activeSim.name : t('simNoneSelected')}
             </span>
           </span>
           {runningCount > 0 && (
             <span className="running-count-badge">
               <span className="pulse-dot" />
-              {runningCount} w tle
+              {t('runningInBg', { count: runningCount })}
             </span>
           )}
         </button>
+
+        <div className="segmented" role="group" aria-label={t('langSwitchAria')}>
+          <button
+            type="button"
+            className={`seg-btn ${lang === 'en' ? 'active' : ''}`}
+            onClick={() => setLang('en')}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${lang === 'pl' ? 'active' : ''}`}
+            onClick={() => setLang('pl')}
+          >
+            PL
+          </button>
+        </div>
 
         <button
           type="button"
           className="btn btn-ghost"
           onClick={onToggleTheme}
-          title="Przełącz motyw ciemny / jasny"
+          title={t('themeToggleTooltip')}
         >
-          {theme === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
+          {theme === 'dark' ? t('themeLight') : t('themeDark')}
         </button>
       </div>
     </header>

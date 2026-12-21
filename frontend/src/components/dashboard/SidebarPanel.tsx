@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type {
   CellInspection,
   ObservationLayer,
@@ -43,39 +44,40 @@ export const SidebarPanel: React.FC<Props> = ({
   cellInfo,
   cellLoading,
 }) => {
+  const { t } = useI18n();
   const [exportOpen, setExportOpen] = useState(false);
 
   const subs = simulation.summary?.year_substitutions;
   const subParts: string[] = [];
   if (subs) {
     const yrKey = String(currentYear);
-    if (subs.climate?.[yrKey]) subParts.push(`klimat z ${subs.climate[yrKey]}`);
-    if (subs.population?.[yrKey]) subParts.push(`ludność z ${subs.population[yrKey]}`);
-    if (subs.landcover?.[yrKey]) subParts.push(`pokrycie terenu z ${subs.landcover[yrKey]}`);
+    if (subs.climate?.[yrKey]) subParts.push(t('subClimate', { year: subs.climate[yrKey] }));
+    if (subs.population?.[yrKey]) subParts.push(t('subPopulation', { year: subs.population[yrKey] }));
+    if (subs.landcover?.[yrKey]) subParts.push(t('subLandcover', { year: subs.landcover[yrKey] }));
   }
 
   return (
     <aside className="dashboard-column">
       <div className="sidebar-year-bar">
         <div className="year-meta">
-          <span>Rok symulacji</span>
+          <span>{t('simYearLabel')}</span>
           <strong>{currentYear}</strong>
         </div>
         <div className="export-bar">
           <button
             type="button"
             className="btn btn-primary btn-export-trigger"
-            title="Wybierz zakres, statystyki i format pliku (CSV lub JSON)"
+            title={t('downloadStatsTitle')}
             onClick={() => setExportOpen(true)}
           >
-            Pobierz statystyki
+            {t('downloadStats')}
           </button>
         </div>
       </div>
 
       {subParts.length > 0 && (
         <div className="warning-strip">
-          Dla roku {currentYear} użyto danych zastępczych: {subParts.join(', ')}.
+          {t('subWarning', { year: currentYear, parts: subParts.join(', ') })}
         </div>
       )}
 
@@ -85,21 +87,21 @@ export const SidebarPanel: React.FC<Props> = ({
           className={`tab ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => onChangeTab('overview')}
         >
-          Przegląd
+          {t('tabOverview')}
         </button>
         <button
           type="button"
           className={`tab ${activeTab === 'countries' ? 'active' : ''}`}
           onClick={() => onChangeTab('countries')}
         >
-          Państwa
+          {t('tabCountries')}
         </button>
         <button
           type="button"
           className={`tab ${activeTab === 'cell' ? 'active' : ''}`}
           onClick={() => onChangeTab('cell')}
         >
-          Dane komórki
+          {t('tabCell')}
         </button>
       </nav>
 

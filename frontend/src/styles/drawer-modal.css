@@ -208,6 +208,20 @@
   width: 900px;
 }
 
+.modal-backdrop-fullscreen {
+  padding: 12px;
+}
+
+.modal-fullscreen {
+  width: calc(100vw - 24px);
+  height: calc(100vh - 24px);
+  max-width: none;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .modal-head {
   display: flex;
   align-items: center;

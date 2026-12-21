@@ -5,7 +5,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 add_library(vespa_engine SHARED
-    src/model6.c
+    src/model.c
     src/fitness.c
 )
 target_include_directories(vespa_engine PUBLIC include)

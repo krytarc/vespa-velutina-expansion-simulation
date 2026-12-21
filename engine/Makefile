@@ -4,7 +4,7 @@ LDFLAGS ?= -shared -lm
 
 BUILD_DIR = build
 TARGET = $(BUILD_DIR)/libvespa_engine.so
-SRCS = src/model6.c src/fitness.c
+SRCS = src/model.c src/fitness.c
 
 all: $(TARGET)
 

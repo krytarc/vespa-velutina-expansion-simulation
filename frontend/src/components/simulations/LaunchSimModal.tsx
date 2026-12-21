@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { apiClient } from '../../api/client';
+import { useI18n } from '../../i18n/I18nContext';
 import type { MetaResponse, ParameterSet, SimulationRecord } from '../../types/simulator';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose, onLaunched }) => {
+  const { lang, t } = useI18n();
   const { minYear, maxYear, maxCol, maxRow } = useMemo(() => {
     const climateYears = meta?.available_years.climate ?? [];
     return {
@@ -22,7 +24,10 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
 
   const [paramId, setParamId] = useState(approvedParams[0]?.id ?? '');
   const [name, setName] = useState(
-    `Symulacja ${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
+    `${t('defaultSimNamePrefix')} ${new Date().toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`
   );
   const [startYear, setStartYear] = useState(minYear);
   const [endYear, setEndYear] = useState(maxYear);
@@ -37,31 +42,31 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
   const selectedParam = approvedParams.find((p) => p.id === paramId);
 
   const validate = (): string | null => {
-    if (!paramId) return 'Wybierz zestaw parametrów.';
-    if (!name.trim()) return 'Podaj nazwę symulacji.';
+    if (!paramId) return t('valSelectParam');
+    if (!name.trim()) return t('valEnterName');
     if (!Number.isInteger(startYear) || startYear < minYear || startYear > maxYear - 1) {
-      return `Rok startu musi być liczbą całkowitą z przedziału ${minYear}..${maxYear - 1}.`;
+      return t('valStartYear', { min: minYear, max: maxYear - 1 });
     }
     if (!Number.isInteger(endYear) || endYear < minYear + 1 || endYear > maxYear) {
-      return `Rok końca musi być liczbą całkowitą z przedziału ${minYear + 1}..${maxYear}.`;
+      return t('valEndYear', { min: minYear + 1, max: maxYear });
     }
     if (endYear <= startYear) {
-      return 'Rok końca musi być większy niż rok startu.';
+      return t('valEndGtStart');
     }
     if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) {
-      return 'Seed musi być liczbą całkowitą z przedziału 0..2147483647.';
+      return t('valSeed');
     }
     if (!Number.isInteger(trials) || trials < 50 || trials > 3000) {
-      return 'Liczba prób dyspersji musi mieścić się w przedziale 50..3000.';
+      return t('valTrials');
     }
     if (!Number.isInteger(originX) || originX < 0 || originX > maxCol) {
-      return `Współrzędna Start X musi mieścić się w przedziale 0..${maxCol}.`;
+      return t('valOriginX', { max: maxCol });
     }
     if (!Number.isInteger(originY) || originY < 0 || originY > maxRow) {
-      return `Współrzędna Start Y musi mieścić się w przedziale 0..${maxRow}.`;
+      return t('valOriginY', { max: maxRow });
     }
     if (!Number.isInteger(initCount) || initCount < 1 || initCount > 1000) {
-      return 'Liczba kolonii startowych musi mieścić się w przedziale 1..1000.';
+      return t('valInitCount');
     }
     return null;
   };
@@ -88,7 +93,7 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
       onLaunched(sim);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Błąd uruchamiania symulacji');
+      setError(err instanceof Error ? err.message : t('launchErr'));
     } finally {
       setSubmitting(false);
     }
@@ -98,20 +103,18 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Nowa symulacja</h2>
+          <h2>{t('launchTitle')}</h2>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Zamknij
+            {t('close')}
           </button>
         </div>
 
         {approvedParams.length === 0 ? (
-          <p className="hint">
-            Brak zatwierdzonych zestawów parametrów w bazie wyników. Otwórz panel kalibracji (GP) i oznacz wybrany zestaw jako dozwolony do symulacji.
-          </p>
+          <p className="hint">{t('noApprovedParams')}</p>
         ) : (
           <form onSubmit={handleSubmit} className="launch-form" noValidate>
             <label>
-              <span>Zestaw parametrów</span>
+              <span>{t('paramSetLabel')}</span>
               <select value={paramId} onChange={(e) => setParamId(e.target.value)} required>
                 {approvedParams.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -124,18 +127,22 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
 
             {selectedParam && (
               <div className="param-preview">
-                {selectedParam.description || `Zestaw ${selectedParam.id}`}
+                {selectedParam.id === 'prm_default'
+                  ? lang === 'pl'
+                    ? 'Domyślny zestaw parametrów modelu.'
+                    : 'Default calibrated model parameter set.'
+                  : selectedParam.description || t('paramFallbackDesc', { id: selectedParam.id })}
               </div>
             )}
 
             <label>
-              <span>Nazwa symulacji</span>
+              <span>{t('simNameLabel')}</span>
               <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={160} />
             </label>
 
             <div className="form-row">
               <label>
-                <span>Rok startu ({minYear}..{maxYear - 1})</span>
+                <span>{t('startYearLabel', { min: minYear, max: maxYear - 1 })}</span>
                 <input
                   type="number"
                   min={minYear}
@@ -145,7 +152,7 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
                 />
               </label>
               <label>
-                <span>Rok końca ({minYear + 1}..{maxYear})</span>
+                <span>{t('endYearLabel', { min: minYear + 1, max: maxYear })}</span>
                 <input
                   type="number"
                   min={minYear + 1}
@@ -166,13 +173,11 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
               </label>
             </div>
 
-            <div className="param-preview">
-              Dozwolony zakres symulacji: <b>{minYear}..{maxYear}</b> (klimat historyczny E-OBS 2004..2025 oraz prognoza CMIP6 SSP2-4.5 2026..2035). Domyślny punkt startowy (275, 328) odpowiada departamentowi Lot-et-Garonne we Francji.
-            </div>
+            <div className="param-preview">{t('allowedRangeNote', { min: minYear, max: maxYear })}</div>
 
             <div className="form-row">
               <label>
-                <span>Próby dyspersji (50..3000)</span>
+                <span>{t('dispersalTrialsLabel')}</span>
                 <input
                   type="number"
                   min={50}
@@ -183,7 +188,7 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
                 />
               </label>
               <label>
-                <span>Start X (0..{maxCol})</span>
+                <span>{t('startXLabel', { max: maxCol })}</span>
                 <input
                   type="number"
                   min={0}
@@ -193,7 +198,7 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
                 />
               </label>
               <label>
-                <span>Start Y (0..{maxRow})</span>
+                <span>{t('startYLabel', { max: maxRow })}</span>
                 <input
                   type="number"
                   min={0}
@@ -203,7 +208,7 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
                 />
               </label>
               <label>
-                <span>Kolonie start. (1..1000)</span>
+                <span>{t('initColoniesLabel')}</span>
                 <input
                   type="number"
                   min={1}
@@ -218,10 +223,10 @@ export const LaunchSimModal: React.FC<Props> = ({ approvedParams, meta, onClose,
 
             <div className="modal-actions">
               <button type="button" className="btn btn-ghost" onClick={onClose}>
-                Anuluj
+                {t('cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Zlecanie...' : 'Uruchom w tle'}
+                {submitting ? t('submittingBtn') : t('launchInBgBtn')}
               </button>
             </div>
           </form>

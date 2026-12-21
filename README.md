@@ -2,7 +2,7 @@
 
 Platforma do symulacji, kalibracji i analizy przestrzennej ekspansji inwazyjnego szerszenia żółtonogiego (*Vespa velutina nigrithorax*) w Europie w latach 2004..2035 na siatce 10 x 10 km (`EPSG:3035`, `546 x 706` komórek).
 
-Pełna specyfikacja matematyczna modelu, słownik oznaczeń, parametry, weryfikacja empiryczna i bibliografia znajdują się w pliku [docs/MODEL_DOCUMENTATION.md](docs/MODEL_DOCUMENTATION.md).
+Pełna specyfikacja matematyczna modelu, słownik oznaczeń, parametry, weryfikacja empiryczna i bibliografia znajdują się w pliku [docs/MODEL_DOCUMENTATION.md](docs/MODEL_DOCUMENTATION.md) (wersja angielska: [docs/MODEL_DOCUMENTATION_EN.md](docs/MODEL_DOCUMENTATION_EN.md)).
 
 ---
 
@@ -19,7 +19,7 @@ vespa-velutina-expansion-simulation/
 │   ├── c_engine.py             # Powiązania ctypes do libvespa_engine.so
 │   ├── clean_db.py             # Loader czystej bazy środowiskowej i obserwacji GBIF
 │   ├── results_db.py           # Obsługa bazy parametrów i wyników symulacji
-│   ├── model6.py               # Uruchamianie pełnych przebiegów wieloletnich
+│   ├── model.py                # Uruchamianie pełnych przebiegów wieloletnich
 │   ├── fitness.py              # 5-składowa funkcja oceny RangeSpatialFitness
 │   └── seed_defaults.py        # Inicjalizacja domyślnego zestawu Default i symulacji startowej
 ├── genetic/                    # Moduł kalibracji metodą programowania genetycznego
@@ -46,8 +46,9 @@ vespa-velutina-expansion-simulation/
 │   ├── vespa_climate_extra.sqlite # 12 dodatkowych zmiennych klimatu BIO 2004..2025 (~62 MiB)
 │   └── vespa_results.sqlite       # Zestawy parametrów (zatwierdzone/robocze) i wyniki symulacji
 ├── docs/
-│   ├── MODEL_DOCUMENTATION.md  # Zbiorcza dokumentacja matematyczna i merytoryczna modelu
-│   └── MISSING_DATA.md         # Stan pokrycia danych i znane braki w bazach wejściowych
+│   ├── MODEL_DOCUMENTATION.md     # Zbiorcza dokumentacja matematyczna i merytoryczna modelu (PL)
+│   ├── MODEL_DOCUMENTATION_EN.md  # Mathematical and scientific model documentation (EN)
+│   └── MISSING_DATA.md            # Stan pokrycia danych i znane braki w bazach wejściowych
 ├── tests/
 │   └── test_suite.py           # Testy silnika C11, fitnessu, kalibracji GP i API
 ├── docker-compose.yml          # Orkiestracja kontenerów backend + frontend

@@ -1,4 +1,4 @@
-"""Parallel evolutionary algorithm for Model 6 parameter breeding backed by the C11 engine."""
+"""Parallel evolutionary algorithm for model parameter breeding backed by the C11 engine."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from typing import Any
 from vespa_sim import BIO_KEYS, DEFAULT_CLEAN_DB
 from vespa_sim.clean_db import CleanDatabase
 from vespa_sim.fitness import RangeSpatialFitnessEvaluator
-from vespa_sim.model6 import run_model6
+from vespa_sim.model import run_model
 
 GENE_NAMES = (
     "R0",
@@ -70,7 +70,7 @@ def candidate_to_model_params(theta: dict[str, float], masks: list[int], sim_cfg
     for i, bio in enumerate(BIO_KEYS):
         climate_k[bio] = float(theta[f"climate_k.{bio}"]) if masks[i] else 1.0
     return {
-        "model_version": "model6_v1.0.0",
+        "model_version": "1.0.0",
         "R0": float(theta["R0"]),
         "b": float(theta["b"]),
         "mean_dispersal_km": float(sim_cfg.get("mean_dispersal_km", 55.0)),
@@ -111,7 +111,7 @@ def _eval_candidate_worker(task: tuple[dict[str, float], list[int]]) -> dict[str
 
     replications: list[dict[int, list[list[int]]]] = []
     for seed in seeds:
-        res = run_model6(
+        res = run_model(
             params,
             _WORKER_ENV,
             start_year=int(sim_cfg["start_year"]),

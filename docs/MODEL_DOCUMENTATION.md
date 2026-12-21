@@ -1,6 +1,6 @@
 # Dokumentacja matematyczna i merytoryczna modelu ekspansji *Vespa velutina nigrithorax*
 
-Niniejszy dokument zbiera w jednym miejscu pełną specyfikację modelu symulacji ekspansji inwazyjnego szerszenia żółtonogiego (*Vespa velutina nigrithorax*) w Europie: geometrię siatki, słownik wszystkich oznaczeń matematycznych, źródła danych środowiskowych, równania rocznego cyklu populacyjnego (zgodne 1:1 z implementacją w C11 w `../engine/src/model6.c`), parametry biologiczne i kalibrowane, funkcję oceny programowania genetycznego (`engine/src/fitness.c`), weryfikację empiryczną, jawne ograniczenia modelu oraz bibliografię. Przy każdym elemencie wskazano wprost źródło literaturowe albo oznaczono go jako **konstrukcję własną**.
+Niniejszy dokument zbiera w jednym miejscu pełną specyfikację modelu symulacji ekspansji inwazyjnego szerszenia żółtonogiego (*Vespa velutina nigrithorax*) w Europie: geometrię siatki, słownik wszystkich oznaczeń matematycznych, źródła danych środowiskowych, równania rocznego cyklu populacyjnego (zgodne 1:1 z implementacją w C11 w `../engine/src/model.c`), parametry biologiczne i kalibrowane, funkcję oceny programowania genetycznego (`engine/src/fitness.c`), weryfikację empiryczną, jawne ograniczenia modelu oraz bibliografię. Przy każdym elemencie wskazano wprost źródło literaturowe albo oznaczono go jako **konstrukcję własną**.
 
 ---
 
@@ -97,7 +97,7 @@ Dla każdej zmiennej $m$ wyznaczana jest stała wartość referencyjna $\overlin
 
 ## 4. Równania rocznego cyklu populacyjnego
 
-W każdym kroku z roku $t$ do roku $t+1$ silnik C11 (`vespa_model6_step` w `../engine/src/model6.c`) wykonuje sześć kolejnych etapów obliczeniowych.
+W każdym kroku z roku $t$ do roku $t+1$ silnik C11 (`vespa_model_step` w `../engine/src/model.c`) wykonuje sześć kolejnych etapów obliczeniowych.
 
 ### Etap 1: Wykrywalność gniazd przez ludzi
 

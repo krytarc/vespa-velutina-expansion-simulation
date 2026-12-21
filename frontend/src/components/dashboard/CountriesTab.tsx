@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { SimulationStats, ThemeMode } from '../../types/simulator';
-import { countryNamePl, formatInt } from '../../utils/format';
+import { countryName, formatInt } from '../../utils/format';
 import { SvgLineChart } from './SvgLineChart';
 
 const PALETTE = [
@@ -25,6 +26,7 @@ export const CountriesTab: React.FC<Props> = ({
   selectedCountries,
   onChangeSelectedCountries,
 }) => {
+  const { lang, t } = useI18n();
   const [metric, setMetric] = useState<'N' | 'Y' | 'removed'>('N');
   const [query, setQuery] = useState('');
 
@@ -40,9 +42,11 @@ export const CountriesTab: React.FC<Props> = ({
     const q = query.trim().toLowerCase();
     if (!q) return sortedCodes;
     return sortedCodes.filter(
-      (iso) => iso.toLowerCase().includes(q) || countryNamePl(iso).toLowerCase().includes(q)
+      (iso) =>
+        iso.toLowerCase().includes(q) ||
+        countryName(iso, lang).toLowerCase().includes(q)
     );
-  }, [sortedCodes, query]);
+  }, [sortedCodes, query, lang]);
 
   const activeRows = useMemo(() => {
     return sortedCodes
@@ -69,7 +73,7 @@ export const CountriesTab: React.FC<Props> = ({
               className={`seg-btn ${metric === m ? 'active' : ''}`}
               onClick={() => setMetric(m)}
             >
-              {m === 'N' ? 'Wszystkie (N)' : m === 'Y' ? 'Wykryte (Y)' : 'Usunięte'}
+              {m === 'N' ? t('metricAllN') : m === 'Y' ? t('metricDetectedY') : t('metricRemoved')}
             </button>
           ))}
         </div>
@@ -77,7 +81,7 @@ export const CountriesTab: React.FC<Props> = ({
         <div className="country-filter-row">
           <input
             type="search"
-            placeholder="Szukaj państwa (np. Polska, Niemcy)..."
+            placeholder={t('searchCountryPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -86,10 +90,10 @@ export const CountriesTab: React.FC<Props> = ({
             className="btn-mini"
             onClick={() => onChangeSelectedCountries(sortedCodes.slice(0, 5))}
           >
-            Top 5
+            {t('top5')}
           </button>
           <button type="button" className="btn-mini" onClick={() => onChangeSelectedCountries([])}>
-            Wyczyść
+            {t('clear')}
           </button>
         </div>
 
@@ -104,7 +108,7 @@ export const CountriesTab: React.FC<Props> = ({
                 onClick={() => toggleCountry(iso)}
               >
                 <i style={{ background: PALETTE[i % PALETTE.length] }} />
-                {countryNamePl(iso)}
+                {countryName(iso, lang)}
               </button>
             );
           })}
@@ -112,8 +116,14 @@ export const CountriesTab: React.FC<Props> = ({
       </div>
 
       <SvgLineChart
-        title="Porównanie państw w czasie"
-        subtitle={metric === 'N' ? 'Wszystkie kolonie (N)' : metric === 'Y' ? 'Wykryte kolonie (Y)' : 'Usunięte'}
+        title={t('chartCountryTitle')}
+        subtitle={
+          metric === 'N'
+            ? t('chartCountrySubN')
+            : metric === 'Y'
+            ? t('chartCountrySubY')
+            : t('chartCountrySubRem')
+        }
         years={stats.years}
         currentYear={currentYear}
         theme={theme}
@@ -121,7 +131,7 @@ export const CountriesTab: React.FC<Props> = ({
         series={selectedCountries
           .filter((iso) => stats.countries[iso])
           .map((iso, idx) => ({
-            label: countryNamePl(iso),
+            label: countryName(iso, lang),
             color: PALETTE[idx % PALETTE.length],
             values: stats.countries[iso][metric],
           }))}
@@ -129,32 +139,32 @@ export const CountriesTab: React.FC<Props> = ({
 
       <div className="chart-card">
         <div className="chart-head">
-          <h3>Zestawienie państw w roku {currentYear}</h3>
-          <span className="chart-sub">{activeRows.length} zajętych</span>
+          <h3>{t('tableCountriesTitle', { year: currentYear })}</h3>
+          <span className="chart-sub">{t('tableOccupiedCount', { count: activeRows.length })}</span>
         </div>
         {activeRows.length === 0 ? (
-          <p className="hint">Brak aktywnych kolonii w tym roku.</p>
+          <p className="hint">{t('noActiveColoniesYear')}</p>
         ) : (
           <table className="data-table">
             <thead>
               <tr>
-                <th>Państwo</th>
-                <th>N</th>
-                <th>Y</th>
-                <th>Usunięte</th>
-                <th>Komórki</th>
+                <th>{t('colCountry')}</th>
+                <th>{t('colAll')}</th>
+                <th>{t('colDetected')}</th>
+                <th>{t('colRemoved')}</th>
+                <th>{t('colCells')}</th>
               </tr>
             </thead>
             <tbody>
               {activeRows.map((iso) => (
                 <tr key={iso}>
                   <td>
-                    <b>{countryNamePl(iso)}</b>
+                    <b>{countryName(iso, lang)}</b>
                   </td>
-                  <td>{formatInt(stats.countries[iso].N[yearIndex])}</td>
-                  <td>{formatInt(stats.countries[iso].Y[yearIndex])}</td>
-                  <td>{formatInt(stats.countries[iso].removed[yearIndex])}</td>
-                  <td>{formatInt(stats.countries[iso].cells_N[yearIndex])}</td>
+                  <td>{formatInt(stats.countries[iso].N[yearIndex], lang)}</td>
+                  <td>{formatInt(stats.countries[iso].Y[yearIndex], lang)}</td>
+                  <td>{formatInt(stats.countries[iso].removed[yearIndex], lang)}</td>
+                  <td>{formatInt(stats.countries[iso].cells_N[yearIndex], lang)}</td>
                 </tr>
               ))}
             </tbody>

@@ -49,7 +49,7 @@ typedef struct {
     int32_t max_total_colonies;
     int32_t max_occupied_cells;
     int32_t max_detected_colonies;
-} VespaModel6Params;
+} VespaModelParams;
 
 typedef struct {
     uint64_t s[4];
@@ -73,7 +73,7 @@ typedef struct {
 
 void vespa_rng_seed(VespaRng *rng, uint64_t seed);
 
-double vespa_removal_rate(const VespaModel6Params *p, int32_t year);
+double vespa_removal_rate(const VespaModelParams *p, int32_t year);
 
 /* Compute land_fraction, water_mask, and habitat suitability for one landcover epoch */
 void vespa_compute_habitat(
@@ -103,15 +103,15 @@ void vespa_observe_state(
 );
 
 /*
- * Advance Model 6 by one calendar year (census_year -> census_year + 1).
+ * Advance the model by one calendar year (census_year -> census_year + 1).
  * climate_bio is an array of 7 pointers (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17),
  * each pointing to a row-major float[rows * cols] grid for census_year.
  * If cached_detected_y is non-NULL, uses it instead of re-drawing Binomial detection.
  * Writes detected_y for census_year into out_detected_y and new colonies into out_next_n.
  * Returns 0 on success, or >0 abort code if population gate triggered.
  */
-int32_t vespa_model6_step(
-    const VespaModel6Params *p,
+int32_t vespa_model_step(
+    const VespaModelParams *p,
     int32_t census_year,
     int32_t rows,
     int32_t cols,

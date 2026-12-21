@@ -1,4 +1,4 @@
-"""Background worker executing C11 Model 6 simulations asynchronously with live progress updates."""
+"""Background worker executing C11 model simulations asynchronously with live progress updates."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from vespa_sim.clean_db import CleanDatabase
-from vespa_sim.model6 import run_model6
+from vespa_sim.model import run_model
 from vespa_sim.results_db import ResultsDatabase
 
 
@@ -57,7 +57,7 @@ class SimulationWorker:
                     current_year=yr,
                 )
 
-            res = run_model6(
+            res = run_model(
                 sim["params"],
                 env,
                 start_year=sim["start_year"],

@@ -1,4 +1,4 @@
-"""Model 6 simulation runner delegating all numerical computation to the C11 engine."""
+"""Simulation runner delegating all numerical computation to the C11 engine."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from .c_engine import (
     compute_habitat,
     get_lib,
     make_rng,
-    model6_step,
+    model_step,
     observe_state,
 )
 
@@ -73,7 +73,7 @@ def _extract_sparse_cells(state_n: np.ndarray, detected_y: np.ndarray) -> list[l
     return [[int(x), int(y), int(n), int(d)] for x, y, n, d in zip(xs.tolist(), ys.tolist(), ns.tolist(), yd.tolist())]
 
 
-def run_model6(
+def run_model(
     params: dict[str, Any],
     env: dict[str, Any],
     *,
@@ -86,7 +86,7 @@ def run_model6(
     collect_country_stats: bool = True,
     on_year_done: Callable[[int, float, list[list[int]], dict[str, Any], list[tuple[str, int, int, float, int, int]]], None] | None = None,
 ) -> SimulationRunResult:
-    """Execute Model 6 across [start_year..end_year] using the C11 engine."""
+    """Execute the simulation model across [start_year..end_year] using the C11 engine."""
     meta = env["meta"]
     rows, cols = meta.rows, meta.cols
     elev = env["elevation"]
@@ -137,7 +137,7 @@ def run_model6(
         act = env["active_by_year"][census_year]
         clim = env["climate_by_year"][census_year]
 
-        det_y, next_n, st = model6_step(
+        det_y, next_n, st = model_step(
             c_params,
             census_year,
             origin_xy,

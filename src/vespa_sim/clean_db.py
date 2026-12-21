@@ -241,7 +241,7 @@ class CleanDatabase:
         return out
 
     def load_environment_bundle(self, start_year: int, end_year: int) -> dict:
-        """Preload all grids required for running Model 6 across [start_year..end_year]."""
+        """Preload all grids required for running the simulation model across [start_year..end_year]."""
         years = list(range(start_year, end_year + 1))
         climate_by_year = {}
         pop_by_year = {}

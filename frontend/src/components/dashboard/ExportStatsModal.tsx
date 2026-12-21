@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type {
   CellInspection,
   ObservationLayer,
@@ -7,14 +8,14 @@ import type {
   SimulationStats,
 } from '../../types/simulator';
 import {
-  CELL_METRICS,
-  COUNTRY_METRICS,
-  EUROPE_METRICS,
   exportCustomStatistics,
+  getCellMetrics,
+  getCountryMetrics,
+  getEuropeMetrics,
   type ExportFormat,
   type ExportScope,
 } from '../../utils/export';
-import { countryNamePl } from '../../utils/format';
+import { countryName } from '../../utils/format';
 
 interface Props {
   simulation: SimulationRecord;
@@ -35,24 +36,38 @@ export const ExportStatsModal: React.FC<Props> = ({
   cellInfo,
   onClose,
 }) => {
+  const { lang, t } = useI18n();
   const defaultScope: ExportScope =
     activeTab === 'countries' ? 'countries' : activeTab === 'cell' && cellInfo ? 'cell' : 'europe';
 
   const minYear = stats.years[0] ?? simulation.start_year;
   const maxYear = stats.years[stats.years.length - 1] ?? simulation.end_year;
 
+  const europeMetrics = useMemo(() => getEuropeMetrics(lang), [lang]);
+  const countryMetricsDefs = useMemo(() => getCountryMetrics(lang), [lang]);
+  const cellMetricsDefs = useMemo(() => getCellMetrics(lang), [lang]);
+
   const [scope, setScope] = useState<ExportScope>(defaultScope);
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [yearFrom, setYearFrom] = useState(minYear);
   const [yearTo, setYearTo] = useState(maxYear);
 
-  const [euMetrics, setEuMetrics] = useState<string[]>(() => EUROPE_METRICS.map((m) => m.key));
-  const [countryMetrics, setCountryMetrics] = useState<string[]>(() => COUNTRY_METRICS.map((m) => m.key));
-  const [cellMetrics, setCellMetrics] = useState<string[]>(() => CELL_METRICS.map((m) => m.key));
+  const [euMetrics, setEuMetrics] = useState<string[]>(() => europeMetrics.map((m) => m.key));
+  const [countryMetrics, setCountryMetrics] = useState<string[]>(() => countryMetricsDefs.map((m) => m.key));
+  const [cellMetrics, setCellMetrics] = useState<string[]>(() => cellMetricsDefs.map((m) => m.key));
+
+  // Reset selected metric keys cleanly if user toggles language while modal is open
+  useEffect(() => {
+    setEuMetrics(europeMetrics.map((m) => m.key));
+    setCountryMetrics(countryMetricsDefs.map((m) => m.key));
+    setCellMetrics(cellMetricsDefs.map((m) => m.key));
+  }, [europeMetrics, countryMetricsDefs, cellMetricsDefs]);
 
   const allCountryCodes = useMemo(() => {
-    return Object.keys(stats.countries).sort((a, b) => countryNamePl(a).localeCompare(countryNamePl(b), 'pl'));
-  }, [stats]);
+    return Object.keys(stats.countries).sort((a, b) =>
+      countryName(a, lang).localeCompare(countryName(b, lang), lang === 'pl' ? 'pl' : 'en')
+    );
+  }, [stats, lang]);
 
   const [countryMode, setCountryMode] = useState<'all' | 'selected' | 'custom'>('all');
   const [customCountries, setCustomCountries] = useState<string[]>(() =>
@@ -64,7 +79,7 @@ export const ExportStatsModal: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   const activeMetricDefs =
-    scope === 'europe' ? EUROPE_METRICS : scope === 'countries' ? COUNTRY_METRICS : CELL_METRICS;
+    scope === 'europe' ? europeMetrics : scope === 'countries' ? countryMetricsDefs : cellMetricsDefs;
   const selectedMetrics =
     scope === 'europe' ? euMetrics : scope === 'countries' ? countryMetrics : cellMetrics;
   const setSelectedMetrics =
@@ -74,9 +89,9 @@ export const ExportStatsModal: React.FC<Props> = ({
     const q = countrySearch.trim().toLowerCase();
     if (!q) return allCountryCodes;
     return allCountryCodes.filter(
-      (iso) => iso.toLowerCase().includes(q) || countryNamePl(iso).toLowerCase().includes(q)
+      (iso) => iso.toLowerCase().includes(q) || countryName(iso, lang).toLowerCase().includes(q)
     );
-  }, [allCountryCodes, countrySearch]);
+  }, [allCountryCodes, countrySearch, lang]);
 
   const toggleMetric = (key: string) => {
     setSelectedMetrics((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
@@ -89,15 +104,15 @@ export const ExportStatsModal: React.FC<Props> = ({
   const handleDownload = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedMetrics.length === 0) {
-      setError('Zaznacz co najmniej jedną statystykę do pobrania.');
+      setError(t('errSelectMetric'));
       return;
     }
     if (yearFrom < minYear || yearTo > maxYear || yearFrom > yearTo) {
-      setError(`Zakres lat musi mieścić się w przedziale ${minYear}..${maxYear} (rok od <= rok do).`);
+      setError(t('errYearRange', { min: minYear, max: maxYear }));
       return;
     }
     if (scope === 'cell' && !cellInfo) {
-      setError('Najpierw kliknij wybraną komórkę 10x10 km na mapie, aby pobrać jej statystyki.');
+      setError(t('errNoCell'));
       return;
     }
 
@@ -105,13 +120,13 @@ export const ExportStatsModal: React.FC<Props> = ({
     if (scope === 'countries') {
       if (countryMode === 'selected') {
         if (selectedCountries.length === 0) {
-          setError('W zakładce Państwa nie wybrano żadnych krajów. Wybierz wszystkie lub własną listę.');
+          setError(t('errNoChartCountries'));
           return;
         }
         chosenCountries = selectedCountries;
       } else if (countryMode === 'custom') {
         if (customCountries.length === 0) {
-          setError('Zaznacz co najmniej jedno państwo do eksportu.');
+          setError(t('errSelectCountry'));
           return;
         }
         chosenCountries = customCountries;
@@ -120,6 +135,7 @@ export const ExportStatsModal: React.FC<Props> = ({
 
     setError(null);
     exportCustomStatistics({
+      lang,
       scope,
       format,
       metrics: selectedMetrics,
@@ -140,16 +156,16 @@ export const ExportStatsModal: React.FC<Props> = ({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card modal-export" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Pobierz statystyki</h2>
+          <h2>{t('exportTitle')}</h2>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Zamknij
+            {t('close')}
           </button>
         </div>
 
         <form onSubmit={handleDownload} className="launch-form">
           <div className="export-row-2">
             <div>
-              <span className="export-field-label">Zakres danych</span>
+              <span className="export-field-label">{t('exportScopeLabel')}</span>
               <div className="segmented" style={{ width: '100%' }}>
                 <button
                   type="button"
@@ -157,7 +173,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                   style={{ flex: 1 }}
                   onClick={() => setScope('europe')}
                 >
-                  Europa
+                  {t('scopeEurope')}
                 </button>
                 <button
                   type="button"
@@ -165,7 +181,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                   style={{ flex: 1 }}
                   onClick={() => setScope('countries')}
                 >
-                  Państwa
+                  {t('scopeCountries')}
                 </button>
                 <button
                   type="button"
@@ -173,13 +189,13 @@ export const ExportStatsModal: React.FC<Props> = ({
                   style={{ flex: 1 }}
                   onClick={() => setScope('cell')}
                 >
-                  Komórka
+                  {t('scopeCell')}
                 </button>
               </div>
             </div>
 
             <div>
-              <span className="export-field-label">Format pliku</span>
+              <span className="export-field-label">{t('exportFormatLabel')}</span>
               <div className="segmented" style={{ width: '100%' }}>
                 <button
                   type="button"
@@ -187,7 +203,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                   style={{ flex: 1 }}
                   onClick={() => setFormat('csv')}
                 >
-                  CSV (arkusz)
+                  {t('formatCsv')}
                 </button>
                 <button
                   type="button"
@@ -195,7 +211,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                   style={{ flex: 1 }}
                   onClick={() => setFormat('json')}
                 >
-                  JSON
+                  {t('formatJson')}
                 </button>
               </div>
             </div>
@@ -203,7 +219,7 @@ export const ExportStatsModal: React.FC<Props> = ({
 
           <div className="form-row">
             <label>
-              <span>Rok od ({minYear}..{maxYear})</span>
+              <span>{t('yearFromLabel', { min: minYear, max: maxYear })}</span>
               <input
                 type="number"
                 min={minYear}
@@ -213,7 +229,7 @@ export const ExportStatsModal: React.FC<Props> = ({
               />
             </label>
             <label>
-              <span>Rok do ({minYear}..{maxYear})</span>
+              <span>{t('yearToLabel', { min: minYear, max: maxYear })}</span>
               <input
                 type="number"
                 min={minYear}
@@ -227,28 +243,30 @@ export const ExportStatsModal: React.FC<Props> = ({
           {scope === 'countries' && (
             <div className="export-subbox">
               <div className="export-subhead">
-                <span className="export-field-label" style={{ marginBottom: 0 }}>Wybór państw</span>
+                <span className="export-field-label" style={{ marginBottom: 0 }}>
+                  {t('countryPickLabel')}
+                </span>
                 <div className="segmented">
                   <button
                     type="button"
                     className={`seg-btn ${countryMode === 'all' ? 'active' : ''}`}
                     onClick={() => setCountryMode('all')}
                   >
-                    Wszystkie ({allCountryCodes.length})
+                    {t('countriesAll', { count: allCountryCodes.length })}
                   </button>
                   <button
                     type="button"
                     className={`seg-btn ${countryMode === 'selected' ? 'active' : ''}`}
                     onClick={() => setCountryMode('selected')}
                   >
-                    Z wykresu ({selectedCountries.length})
+                    {t('countriesFromChart', { count: selectedCountries.length })}
                   </button>
                   <button
                     type="button"
                     className={`seg-btn ${countryMode === 'custom' ? 'active' : ''}`}
                     onClick={() => setCountryMode('custom')}
                   >
-                    Własny wybór
+                    {t('countriesCustom')}
                   </button>
                 </div>
               </div>
@@ -257,7 +275,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                 <>
                   <input
                     type="search"
-                    placeholder="Filtruj państwa..."
+                    placeholder={t('filterCountriesPlaceholder')}
                     value={countrySearch}
                     onChange={(e) => setCountrySearch(e.target.value)}
                   />
@@ -269,7 +287,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                         className={`chip ${customCountries.includes(iso) ? 'active' : ''}`}
                         onClick={() => toggleCustomCountry(iso)}
                       >
-                        {countryNamePl(iso)}
+                        {countryName(iso, lang)}
                       </button>
                     ))}
                   </div>
@@ -282,7 +300,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                   checked={includeEmptyYears}
                   onChange={(e) => setIncludeEmptyYears(e.target.checked)}
                 />
-                Dołącz lata z zerową liczbą kolonii
+                {t('includeZeroYears')}
               </label>
             </div>
           )}
@@ -291,10 +309,14 @@ export const ExportStatsModal: React.FC<Props> = ({
             <div className="param-preview">
               {cellInfo ? (
                 <>
-                  Wybrana komórka: <b>({cellInfo.x}, {cellInfo.y})</b> ({countryNamePl(cellInfo.country)}).
+                  {t('selectedCellPrefix')}{' '}
+                  <b>
+                    ({cellInfo.x}, {cellInfo.y})
+                  </b>{' '}
+                  ({countryName(cellInfo.country, lang)}).
                 </>
               ) : (
-                'Brak wybranej komórki. Zamknij okno i kliknij dowolny punkt na mapie, aby pobrać dane komórki 10x10 km.'
+                t('noCellExportHint')
               )}
             </div>
           )}
@@ -302,7 +324,7 @@ export const ExportStatsModal: React.FC<Props> = ({
           <div className="export-subbox">
             <div className="export-subhead">
               <span className="export-field-label" style={{ marginBottom: 0 }}>
-                Statystyki do pobrania ({selectedMetrics.length}/{activeMetricDefs.length})
+                {t('metricsToDownload', { selected: selectedMetrics.length, total: activeMetricDefs.length })}
               </span>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button
@@ -310,10 +332,10 @@ export const ExportStatsModal: React.FC<Props> = ({
                   className="btn-mini"
                   onClick={() => setSelectedMetrics(activeMetricDefs.map((m) => m.key))}
                 >
-                  Zaznacz wszystkie
+                  {t('selectAll')}
                 </button>
                 <button type="button" className="btn-mini" onClick={() => setSelectedMetrics([])}>
-                  Wyczyść
+                  {t('clear')}
                 </button>
               </div>
             </div>
@@ -339,7 +361,7 @@ export const ExportStatsModal: React.FC<Props> = ({
                 checked={includeMetadata}
                 onChange={(e) => setIncludeMetadata(e.target.checked)}
               />
-              Dołącz metadane i parametry modelu w pliku JSON
+              {t('includeJsonMeta')}
             </label>
           )}
 
@@ -347,14 +369,14 @@ export const ExportStatsModal: React.FC<Props> = ({
 
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
-              Anuluj
+              {t('cancel')}
             </button>
             <button
               type="submit"
               className="btn btn-primary"
               disabled={scope === 'cell' && !cellInfo}
             >
-              Pobierz {format.toUpperCase()}
+              {t('downloadBtn', { format: format.toUpperCase() })}
             </button>
           </div>
         </form>

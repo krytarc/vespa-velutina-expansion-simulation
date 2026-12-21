@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type {
   CoverLayerDecoded,
   ElevationLayerDecoded,
@@ -50,6 +51,7 @@ export const MapPane: React.FC<Props> = ({
   onWheelZoom,
   onSelectCell,
 }) => {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgKeyRef = useRef<string>('');
@@ -175,10 +177,10 @@ export const MapPane: React.FC<Props> = ({
 
   const missingNotices: string[] = [];
   if (config.showOcc && observations && !(observations.occurrences.by_year[String(year)]?.cells.length)) {
-    missingNotices.push(`Brak danych: GBIF osobniki (${year})`);
+    missingNotices.push(t('missingOccNotice', { year }));
   }
   if (config.showNests && observations && !(observations.nests.by_year[String(year)]?.cells.length)) {
-    missingNotices.push(`Brak danych: GBIF gniazda FR (${year})`);
+    missingNotices.push(t('missingNestsNotice', { year }));
   }
 
   return (
@@ -190,17 +192,17 @@ export const MapPane: React.FC<Props> = ({
             type="button"
             className={`seg-btn ${config.mode === 'Y' ? 'active' : ''}`}
             onClick={() => onConfigChange({ ...config, mode: 'Y' })}
-            title="Wykryte kolonie (Y)"
+            title={t('detectedColoniesTitle')}
           >
-            Y
+            {t('modeDetectedShort')}
           </button>
           <button
             type="button"
             className={`seg-btn ${config.mode === 'N' ? 'active' : ''}`}
             onClick={() => onConfigChange({ ...config, mode: 'N' })}
-            title="Wszystkie kolonie (N)"
+            title={t('allColoniesTitle')}
           >
-            N
+            {t('modeAllShort')}
           </button>
         </div>
 
@@ -210,7 +212,7 @@ export const MapPane: React.FC<Props> = ({
             checked={config.showSim}
             onChange={(e) => onConfigChange({ ...config, showSim: e.target.checked })}
           />
-          Symulacja
+          {t('layerSimulation')}
         </label>
         <label className="chk chk-cyan">
           <input
@@ -218,7 +220,7 @@ export const MapPane: React.FC<Props> = ({
             checked={config.showNests}
             onChange={(e) => onConfigChange({ ...config, showNests: e.target.checked })}
           />
-          GBIF gniazda
+          {t('layerGbifNests')}
         </label>
         <label className="chk chk-amber">
           <input
@@ -226,7 +228,7 @@ export const MapPane: React.FC<Props> = ({
             checked={config.showOcc}
             onChange={(e) => onConfigChange({ ...config, showOcc: e.target.checked })}
           />
-          GBIF osobniki
+          {t('layerGbifOcc')}
         </label>
 
         <select
@@ -234,12 +236,12 @@ export const MapPane: React.FC<Props> = ({
           value={config.filter}
           onChange={(e) => onConfigChange({ ...config, filter: e.target.value as TerrainFilter })}
         >
-          <option value="none">Teren bazowy</option>
-          <option value="forest">Lasy</option>
-          <option value="agriculture">Rolnictwo</option>
-          <option value="city">Miasta</option>
-          <option value="water">Wody</option>
-          <option value="elevation">Wysokość n.p.m.</option>
+          <option value="none">{t('filterBase')}</option>
+          <option value="forest">{t('filterForest')}</option>
+          <option value="agriculture">{t('filterAgri')}</option>
+          <option value="city">{t('filterCity')}</option>
+          <option value="water">{t('filterWater')}</option>
+          <option value="elevation">{t('filterElevation')}</option>
         </select>
 
         <input
@@ -248,7 +250,7 @@ export const MapPane: React.FC<Props> = ({
           max={100}
           value={config.opacity}
           onChange={(e) => onConfigChange({ ...config, opacity: Number(e.target.value) })}
-          title="Intensywność filtra"
+          title={t('filterOpacityTitle')}
           className="pane-opacity"
         />
       </div>
@@ -315,15 +317,17 @@ export const MapPane: React.FC<Props> = ({
         <div className="map-legend">
           <span>
             <i className="dot dot-sim" />
-            Symulacja ({config.mode})
+            {t('legendSim', {
+              mode: config.mode === 'Y' ? t('legendModeDetected') : t('legendModeAll'),
+            })}
           </span>
           <span>
             <i className="dot dot-nests" />
-            GBIF gniazda FR
+            {t('legendNestsFr')}
           </span>
           <span>
             <i className="dot dot-occ" />
-            GBIF osobniki
+            {t('legendOcc')}
           </span>
         </div>
       </div>

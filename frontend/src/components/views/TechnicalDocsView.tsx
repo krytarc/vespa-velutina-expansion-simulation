@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
+import { TechnicalDocsEn } from './TechnicalDocsEn';
 
 type TechSubtab = 'model' | 'params' | 'genetic' | 'architecture';
 
 export const TechnicalDocsView: React.FC = () => {
+  const { lang } = useI18n();
   const [subtab, setSubtab] = useState<TechSubtab>('model');
+
+  if (lang === 'en') {
+    return <TechnicalDocsEn />;
+  }
 
   return (
     <main className="docs-page">
