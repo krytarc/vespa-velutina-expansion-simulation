@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { CellInspection, ThemeMode } from '../../types/simulator';
-import { countryNamePl, formatInt } from '../../utils/format';
+import { countryName, formatInt } from '../../utils/format';
 import { SvgLineChart } from './SvgLineChart';
 
 interface Props {
@@ -11,14 +12,6 @@ interface Props {
   theme: ThemeMode;
 }
 
-const SERIES_META = [
-  { key: 'N', label: 'Wszystkie N', color: '#f9733c' },
-  { key: 'Y', label: 'Wykryte Y', color: '#38bdf8' },
-  { key: 'removed', label: 'Usunięte', color: '#f87171' },
-  { key: 'gbif_nests', label: 'GBIF gniazda', color: '#18b87a' },
-  { key: 'gbif_occ', label: 'GBIF osobniki', color: '#fbbf24' },
-] as const;
-
 export const CellInspectorTab: React.FC<Props> = ({
   selectedCell,
   cellInfo,
@@ -26,15 +19,26 @@ export const CellInspectorTab: React.FC<Props> = ({
   currentYear,
   theme,
 }) => {
+  const { lang, t } = useI18n();
   const [visibleSeries, setVisibleSeries] = useState<string[]>(['N', 'Y', 'gbif_nests', 'gbif_occ']);
+
+  const seriesMeta = useMemo(
+    () =>
+      [
+        { key: 'N', label: t('seriesAllN'), color: '#f9733c' },
+        { key: 'Y', label: t('seriesDetectedY'), color: '#38bdf8' },
+        { key: 'removed', label: t('seriesRemoved'), color: '#f87171' },
+        { key: 'gbif_nests', label: t('seriesGbifNests'), color: '#18b87a' },
+        { key: 'gbif_occ', label: t('seriesGbifOcc'), color: '#fbbf24' },
+      ] as const,
+    [t]
+  );
 
   if (!selectedCell) {
     return (
       <div className="chart-card">
-        <h3>Inspektor komórki 10x10 km</h3>
-        <p className="hint">
-          Kliknij dowolną komórkę na mapie, aby zobaczyć jej parametry środowiskowe, liczbę kolonii oraz historię obserwacji GBIF.
-        </p>
+        <h3>{t('cellInspectorTitle')}</h3>
+        <p className="hint">{t('cellInspectorHint')}</p>
       </div>
     );
   }
@@ -44,8 +48,8 @@ export const CellInspectorTab: React.FC<Props> = ({
     return (
       <div className="chart-card">
         {loading
-          ? `Ładowanie danych komórki (${selectedCell[0]}, ${selectedCell[1]})...`
-          : `Pobieranie danych komórki (${selectedCell[0]}, ${selectedCell[1]})...`}
+          ? t('cellLoading', { x: selectedCell[0], y: selectedCell[1] })
+          : t('cellFetching', { x: selectedCell[0], y: selectedCell[1] })}
       </div>
     );
   }
@@ -61,34 +65,32 @@ export const CellInspectorTab: React.FC<Props> = ({
       <div className="chart-card">
         <div className="chart-head">
           <div>
-            <h3>
-              Komórka ({cellInfo.x}, {cellInfo.y})
-            </h3>
-            <span className="chart-sub">{countryNamePl(cellInfo.country)}</span>
+            <h3>{t('cellTitle', { x: cellInfo.x, y: cellInfo.y })}</h3>
+            <span className="chart-sub">{countryName(cellInfo.country, lang)}</span>
           </div>
         </div>
 
         <div className="section-label" style={{ marginTop: 8 }}>
-          Dane wejściowe ({cellInfo.year})
+          {t('cellInputs', { year: cellInfo.year })}
         </div>
         <div className="cell-kv">
           <div>
-            <span>Wysokość n.p.m.</span>
-            <b>{cellInfo.elevation_m !== null ? `${cellInfo.elevation_m} m` : 'brak danych'}</b>
+            <span>{t('cellElevation')}</span>
+            <b>{cellInfo.elevation_m !== null ? `${cellInfo.elevation_m} m` : t('cellNoData')}</b>
           </div>
           <div>
-            <span>Ludność w komórce</span>
-            <b>{formatInt(cellInfo.population)}</b>
+            <span>{t('cellPopulation')}</span>
+            <b>{formatInt(cellInfo.population, lang)}</b>
           </div>
           <div>
-            <span>Miasta / Rolnictwo / Lasy</span>
+            <span>{t('cellCoverMain')}</span>
             <b>
               {cellInfo.cover_pct.city ?? 0}% / {cellInfo.cover_pct.agriculture ?? 0}% /{' '}
               {cellInfo.cover_pct.forest ?? 0}%
             </b>
           </div>
           <div>
-            <span>Wody / Inne</span>
+            <span>{t('cellCoverOther')}</span>
             <b>
               {cellInfo.cover_pct.water ?? 0}% / {cellInfo.cover_pct.other ?? 0}%
             </b>
@@ -99,24 +101,24 @@ export const CellInspectorTab: React.FC<Props> = ({
       {curRow && (
         <div className="kpi-grid">
           <div className="kpi-card accent-warm">
-            <span>Symulacja (N / Y)</span>
+            <span>{t('cellSimNY')}</span>
             <strong>
               {curRow.N} / {curRow.Y}
             </strong>
-            <small>usunięte: {curRow.removed}</small>
+            <small>{t('cellRemovedSmall', { val: curRow.removed })}</small>
           </div>
           <div className="kpi-card">
             <span>GBIF ({currentYear})</span>
             <strong>
               {curRow.gbif_nests} / {curRow.gbif_occ}
             </strong>
-            <small>gniazda / osobniki</small>
+            <small>{t('cellGbifSmall')}</small>
           </div>
         </div>
       )}
 
       <div className="country-chips">
-        {SERIES_META.map((s) => (
+        {seriesMeta.map((s) => (
           <button
             key={s.key}
             type="button"
@@ -130,17 +132,19 @@ export const CellInspectorTab: React.FC<Props> = ({
       </div>
 
       <SvgLineChart
-        title="Historia wybranej komórki"
-        subtitle={`(${cellInfo.x}, ${cellInfo.y}) w latach`}
+        title={t('cellHistoryTitle')}
+        subtitle={t('cellHistorySub', { x: cellInfo.x, y: cellInfo.y })}
         years={cellInfo.history.map((h) => h.year)}
         currentYear={currentYear}
         theme={theme}
         height={210}
-        series={SERIES_META.filter((s) => visibleSeries.includes(s.key)).map((s) => ({
-          label: s.label,
-          color: s.color,
-          values: cellInfo.history.map((h) => h[s.key]),
-        }))}
+        series={seriesMeta
+          .filter((s) => visibleSeries.includes(s.key))
+          .map((s) => ({
+            label: s.label,
+            color: s.color,
+            values: cellInfo.history.map((h) => h[s.key]),
+          }))}
       />
     </>
   );

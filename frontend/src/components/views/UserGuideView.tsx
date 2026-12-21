@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
+import { UserGuideEn } from './UserGuideEn';
 
 export const UserGuideView: React.FC = () => {
+  const { lang } = useI18n();
   const [subtab, setSubtab] = useState<'simulator' | 'gp'>('simulator');
+
+  if (lang === 'en') {
+    return <UserGuideEn />;
+  }
 
   return (
     <main className="docs-page">
@@ -570,7 +577,7 @@ export const UserGuideView: React.FC = () => {
                     <td>Kara za złożoność</td>
                     <td>
                       Algorytm posiada maskę bitową włączającą lub wyłączającą każdą z 7 zmiennych klimatycznych
-                      (BIO1, BIO5, BIO6, BIO10, BIO11, BIO12, BIO17). Jeśli dwie konfiguracje dają podobne dopasowanie,
+                      (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17). Jeśli dwie konfiguracje dają podobne dopasowanie,
                       wygrywa prostsza (z mniejszą liczbą aktywnych zmiennych), co ogranicza ryzyko przeuczenia.
                     </td>
                   </tr>

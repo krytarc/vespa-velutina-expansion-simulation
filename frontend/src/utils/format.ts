@@ -1,3 +1,5 @@
+import type { Lang } from '../i18n/translations';
+
 export const COUNTRY_NAMES_PL: Record<string, string> = {
   ALA: 'Wyspy Alandzkie',
   ALB: 'Albania',
@@ -59,14 +61,80 @@ export const COUNTRY_NAMES_PL: Record<string, string> = {
   XKX: 'Kosowo',
 };
 
-export function countryNamePl(iso3: string | null | undefined): string {
-  if (!iso3) return 'Poza granicą';
-  return COUNTRY_NAMES_PL[iso3.toUpperCase()] ?? iso3;
+export const COUNTRY_NAMES_EN: Record<string, string> = {
+  ALA: 'Åland Islands',
+  ALB: 'Albania',
+  AND: 'Andorra',
+  ARM: 'Armenia',
+  AUT: 'Austria',
+  AZE: 'Azerbaijan',
+  BEL: 'Belgium',
+  BGR: 'Bulgaria',
+  BIH: 'Bosnia and Herzegovina',
+  BLR: 'Belarus',
+  CHE: 'Switzerland',
+  CYP: 'Cyprus',
+  CZE: 'Czechia',
+  DEU: 'Germany',
+  DNK: 'Denmark',
+  ESP: 'Spain',
+  EST: 'Estonia',
+  FIN: 'Finland',
+  FRA: 'France',
+  FRO: 'Faroe Islands',
+  GBR: 'United Kingdom',
+  GEO: 'Georgia',
+  GGY: 'Guernsey',
+  GIB: 'Gibraltar',
+  GRC: 'Greece',
+  HRV: 'Croatia',
+  HUN: 'Hungary',
+  IMN: 'Isle of Man',
+  IRL: 'Ireland',
+  ISL: 'Iceland',
+  ITA: 'Italy',
+  JEY: 'Jersey',
+  KAZ: 'Kazakhstan',
+  KOS: 'Kosovo',
+  LIE: 'Liechtenstein',
+  LTU: 'Lithuania',
+  LUX: 'Luxembourg',
+  LVA: 'Latvia',
+  MCO: 'Monaco',
+  MDA: 'Moldova',
+  MKD: 'North Macedonia',
+  MLT: 'Malta',
+  MNE: 'Montenegro',
+  NLD: 'Netherlands',
+  NOR: 'Norway',
+  POL: 'Poland',
+  PRT: 'Portugal',
+  ROU: 'Romania',
+  RUS: 'Russia',
+  SJM: 'Svalbard',
+  SMR: 'San Marino',
+  SRB: 'Serbia',
+  SVK: 'Slovakia',
+  SVN: 'Slovenia',
+  SWE: 'Sweden',
+  TUR: 'Türkiye',
+  UKR: 'Ukraine',
+  XKX: 'Kosovo',
+};
+
+export function countryName(iso3: string | null | undefined, lang: Lang = 'en'): string {
+  if (!iso3) return lang === 'pl' ? 'Poza granicą' : 'Outside border';
+  const map = lang === 'pl' ? COUNTRY_NAMES_PL : COUNTRY_NAMES_EN;
+  return map[iso3.toUpperCase()] ?? iso3;
 }
 
-export function formatInt(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'brak';
-  return Math.round(v).toLocaleString('pl-PL');
+export function countryNamePl(iso3: string | null | undefined): string {
+  return countryName(iso3, 'pl');
+}
+
+export function formatInt(v: number | null | undefined, lang: Lang = 'en'): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return lang === 'pl' ? 'brak' : 'N/A';
+  return Math.round(v).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-US');
 }
 
 export function formatCompact(v: number): string {

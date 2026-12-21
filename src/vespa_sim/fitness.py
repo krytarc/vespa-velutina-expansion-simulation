@@ -27,7 +27,7 @@ class FitnessBreakdown:
 
 
 class RangeSpatialFitnessEvaluator:
-    """Evaluates Model 6 replications against France GBIF nests (Y) and Europe GBIF occurrences (N > 0)."""
+    """Evaluates simulation replications against France GBIF nests (Y) and Europe GBIF occurrences (N > 0)."""
 
     def __init__(
         self,

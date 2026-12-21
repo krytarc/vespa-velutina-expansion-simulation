@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { apiClient } from '../../api/client';
+import { useI18n } from '../../i18n/I18nContext';
 import type { GpLaunchResponse, SimulationRecord } from '../../types/simulator';
 import { formatInt } from '../../utils/format';
 
@@ -24,6 +25,7 @@ export const SimulationDrawer: React.FC<Props> = ({
   onOpenNewSim,
   onClose,
 }) => {
+  const { lang, t } = useI18n();
   const [gpBusy, setGpBusy] = useState(false);
   const [gpResult, setGpResult] = useState<GpLaunchResponse | null>(null);
   const [gpError, setGpError] = useState<string | null>(null);
@@ -40,14 +42,13 @@ export const SimulationDrawer: React.FC<Props> = ({
     setGpError(null);
     setGpResult(null);
 
-    // Open tab synchronously inside click gesture so popup blockers never block it
     const popup = window.open('', '_blank');
     if (popup) {
       popup.document.write(
-        '<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>VESPA: Uruchamianie panelu kalibracji...</title>' +
+        `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${t('gpPopupTitle')}</title>` +
           '<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#091116;color:#e6eef2;font-family:system-ui,sans-serif}' +
           '.box{text-align:center;max-width:420px;padding:24px}.sub{color:#8fa3af;font-size:14px;margin-top:8px}</style></head>' +
-          '<body><div class="box"><h2>Uruchamianie panelu kalibracji (GP)...</h2><p class="sub">Za chwilę strona przekieruje automatycznie.</p></div></body></html>'
+          `<body><div class="box"><h2>${t('gpPopupHeading')}</h2><p class="sub">${t('gpPopupSub')}</p></div></body></html>`
       );
       popup.document.close();
     }
@@ -55,7 +56,9 @@ export const SimulationDrawer: React.FC<Props> = ({
     try {
       const res = await apiClient.launchGpPanel();
       if (res.url) {
-        const targetUrl = res.url.startsWith('/') ? `${window.location.origin}${res.url}` : res.url;
+        const base = res.url.startsWith('/') ? `${window.location.origin}${res.url}` : res.url;
+        const sep = base.includes('?') ? '&' : '?';
+        const targetUrl = `${base}${sep}lang=${lang}`;
         if (popup && !popup.closed) {
           popup.location.href = targetUrl;
         } else {
@@ -67,7 +70,7 @@ export const SimulationDrawer: React.FC<Props> = ({
       }
     } catch (err) {
       if (popup && !popup.closed) popup.close();
-      setGpError(err instanceof Error ? err.message : 'Nie udało się uruchomić panelu kalibracji.');
+      setGpError(err instanceof Error ? err.message : t('gpLaunchErr'));
     } finally {
       setGpBusy(false);
     }
@@ -94,11 +97,11 @@ export const SimulationDrawer: React.FC<Props> = ({
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <aside className="drawer-panel" onClick={(e) => e.stopPropagation()} aria-label="Panel symulacji">
+      <aside className="drawer-panel" onClick={(e) => e.stopPropagation()} aria-label={t('drawerAria')}>
         <div className="drawer-head">
-          <h2>Symulacje i kalibracja</h2>
+          <h2>{t('drawerTitle')}</h2>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Zamknij
+            {t('close')}
           </button>
         </div>
 
@@ -111,10 +114,10 @@ export const SimulationDrawer: React.FC<Props> = ({
               onOpenNewSim();
             }}
           >
-            + Nowa symulacja
+            {t('newSimBtn')}
           </button>
           <button type="button" className="btn btn-warm" onClick={handleOpenGp} disabled={gpBusy}>
-            {gpBusy ? 'Uruchamianie...' : 'Panel kalibracji (GP)'}
+            {gpBusy ? t('gpStartingBtn') : t('gpPanelBtn')}
           </button>
         </div>
 
@@ -129,7 +132,7 @@ export const SimulationDrawer: React.FC<Props> = ({
             <span>{gpResult.message}</span>
             {gpResult.cli_command && <code>{gpResult.cli_command}</code>}
             <a href={gpResult.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
-              Otwórz {gpResult.url}
+              {t('openUrl', { url: gpResult.url })}
             </a>
           </div>
         )}
@@ -137,22 +140,20 @@ export const SimulationDrawer: React.FC<Props> = ({
         <div className="drawer-body">
           {running.length > 0 && (
             <section>
-              <h3 className="drawer-section-title">Liczone w tle ({running.length})</h3>
+              <h3 className="drawer-section-title">{t('sectionRunning', { count: running.length })}</h3>
               <div className="sim-list">
                 {running.map((job) => (
                   <div key={job.id} className="sim-item">
                     <div className="sim-item-top">
                       <span className="sim-item-title">{job.name}</span>
                       <span className="status-chip status-running">
-                        {job.status === 'queued' ? 'W kolejce' : `${job.progress_pct.toFixed(0)}%`}
+                        {job.status === 'queued' ? t('statusQueued') : `${job.progress_pct.toFixed(0)}%`}
                       </span>
                     </div>
                     <div className="sim-item-meta">
+                      <span>{t('metaRange', { start: job.start_year, end: job.end_year })}</span>
                       <span>
-                        Zakres: {job.start_year} do {job.end_year}
-                      </span>
-                      <span>
-                        Bieżący rok: <b>{job.current_year ?? job.start_year}</b>
+                        {t('metaCurrentYear')} <b>{job.current_year ?? job.start_year}</b>
                       </span>
                       <span>Seed: {job.seed}</span>
                     </div>
@@ -166,9 +167,9 @@ export const SimulationDrawer: React.FC<Props> = ({
           )}
 
           <section>
-            <h3 className="drawer-section-title">Gotowe symulacje ({completed.length})</h3>
+            <h3 className="drawer-section-title">{t('sectionCompleted', { count: completed.length })}</h3>
             {completed.length === 0 ? (
-              <p className="hint">Brak ukończonych symulacji. Zleć pierwszą przyciskiem powyżej.</p>
+              <p className="hint">{t('noCompletedSims')}</p>
             ) : (
               <div className="sim-list">
                 {completed.map((sim) => {
@@ -185,10 +186,10 @@ export const SimulationDrawer: React.FC<Props> = ({
                       <div className="sim-item-top">
                         <span className="sim-item-title">{sim.name}</span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          {selected && <span className="status-chip status-done">Aktywna</span>}
+                          {selected && <span className="status-chip status-done">{t('statusActive')}</span>}
                           {sim.id === DEFAULT_SIM_ID ? (
-                            <span className="status-chip" title="Domyślna symulacja jest chroniona przed usunięciem">
-                              Domyślna
+                            <span className="status-chip" title={t('defaultProtectedTitle')}>
+                              {t('statusDefault')}
                             </span>
                           ) : (
                             <button
@@ -196,21 +197,19 @@ export const SimulationDrawer: React.FC<Props> = ({
                               className="btn btn-danger-ghost"
                               disabled={deletingId === sim.id}
                               onClick={(e) => handleDelete(e, sim.id)}
-                              title="Usuń wyniki symulacji (z zachowaniem parametrów do odtworzenia)"
+                              title={t('deleteSimTitle')}
                             >
-                              Usuń
+                              {t('deleteBtn')}
                             </button>
                           )}
                         </div>
                       </div>
                       <div className="sim-item-meta">
-                        <span>
-                          Lata: {sim.start_year}..{sim.end_year}
-                        </span>
+                        <span>{t('metaYears', { start: sim.start_year, end: sim.end_year })}</span>
                         {sim.summary && (
                           <>
-                            <span>Kolonie N: {formatInt(sim.summary.final_N)}</span>
-                            <span>Państwa: {sim.summary.countries_colonized}</span>
+                            <span>{t('metaColoniesN', { val: formatInt(sim.summary.final_N, lang) })}</span>
+                            <span>{t('metaCountries', { val: sim.summary.countries_colonized })}</span>
                           </>
                         )}
                         <span>Seed: {sim.seed}</span>
@@ -224,20 +223,20 @@ export const SimulationDrawer: React.FC<Props> = ({
 
           {failed.length > 0 && (
             <section>
-              <h3 className="drawer-section-title">Zakończone błędem ({failed.length})</h3>
+              <h3 className="drawer-section-title">{t('sectionFailed', { count: failed.length })}</h3>
               <div className="sim-list">
                 {failed.map((sim) => (
                   <div key={sim.id} className="sim-item">
                     <div className="sim-item-top">
                       <span className="sim-item-title">{sim.name}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span className="status-chip status-failed">Błąd</span>
+                        <span className="status-chip status-failed">{t('statusFailed')}</span>
                         <button
                           type="button"
                           className="btn btn-danger-ghost"
                           onClick={(e) => handleDelete(e, sim.id)}
                         >
-                          Usuń
+                          {t('deleteBtn')}
                         </button>
                       </div>
                     </div>
@@ -251,7 +250,7 @@ export const SimulationDrawer: React.FC<Props> = ({
           )}
           {deleted.length > 0 && (
             <section>
-              <h3 className="drawer-section-title">Usunięte (zachowane parametry: {deleted.length})</h3>
+              <h3 className="drawer-section-title">{t('sectionDeleted', { count: deleted.length })}</h3>
               <div className="sim-list">
                 {deleted.map((sim) => {
                   const origin = sim.initial_colonies[0]?.cell;
@@ -264,21 +263,15 @@ export const SimulationDrawer: React.FC<Props> = ({
                           className="btn btn-ghost"
                           disabled={recreatingId === sim.id}
                           onClick={() => handleRecreate(sim.id)}
-                          title="Uruchom ponownie z zachowanymi parametrami i ziarnem losowym"
+                          title={t('recreateTitle')}
                         >
-                          {recreatingId === sim.id ? 'Odtwarzanie...' : 'Odtwórz'}
+                          {recreatingId === sim.id ? t('recreatingBtn') : t('recreateBtn')}
                         </button>
                       </div>
                       <div className="sim-item-meta">
-                        <span>
-                          Lata: {sim.start_year}..{sim.end_year}
-                        </span>
+                        <span>{t('metaYears', { start: sim.start_year, end: sim.end_year })}</span>
                         <span>Seed: {sim.seed}</span>
-                        {origin && (
-                          <span>
-                            Start: ({origin[0]}, {origin[1]})
-                          </span>
-                        )}
+                        {origin && <span>{t('metaStart', { x: origin[0], y: origin[1] })}</span>}
                       </div>
                     </div>
                   );

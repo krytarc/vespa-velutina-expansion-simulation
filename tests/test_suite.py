@@ -23,9 +23,9 @@ from vespa_sim.c_engine import (
 )
 from vespa_sim.clean_db import CleanDatabase
 from vespa_sim.fitness import RangeSpatialFitnessEvaluator
-from vespa_sim.model6 import run_model6
+from vespa_sim.model import run_model
 from vespa_sim.results_db import ResultsDatabase
-from vespa_sim.seed_defaults import CONFERENCE_MODEL6_PARAMS
+from vespa_sim.seed_defaults import DEFAULT_MODEL_PARAMS
 
 
 def test_c_fitness_primitives_exact():
@@ -58,14 +58,14 @@ def test_c_fitness_primitives_exact():
     assert sx > 0.0 and sy > 0.0
 
 
-def test_clean_db_and_c_model6_determinism():
+def test_clean_db_and_c_model_determinism():
     cdb = CleanDatabase(DEFAULT_CLEAN_DB)
     assert cdb.meta.rows == 546 and cdb.meta.cols == 706
     assert 2035 in cdb.available_years("climate")
 
     env = cdb.load_environment_bundle(2004, 2008)
-    r1 = run_model6(CONFERENCE_MODEL6_PARAMS, env, start_year=2004, end_year=2008, seed=12345, dispersal_trials=200)
-    r2 = run_model6(CONFERENCE_MODEL6_PARAMS, env, start_year=2004, end_year=2008, seed=12345, dispersal_trials=200)
+    r1 = run_model(DEFAULT_MODEL_PARAMS, env, start_year=2004, end_year=2008, seed=12345, dispersal_trials=200)
+    r2 = run_model(DEFAULT_MODEL_PARAMS, env, start_year=2004, end_year=2008, seed=12345, dispersal_trials=200)
 
     assert r1.years == [2004, 2005, 2006, 2007, 2008]
     assert r1.frames[2008] == r2.frames[2008]
@@ -114,7 +114,7 @@ def test_fastapi_async_simulation_lifecycle(tmp_path: Path):
     pset = rdb.save_parameter_set(
         param_id="prm_test",
         name="Test Preset",
-        params=copy.deepcopy(CONFERENCE_MODEL6_PARAMS),
+        params=copy.deepcopy(DEFAULT_MODEL_PARAMS),
         allowed_for_simulation=True,
     )
 
@@ -225,7 +225,7 @@ def test_fastapi_async_simulation_lifecycle(tmp_path: Path):
         preserved = client.get(f"/api/simulations/{sim_id}").json()
         assert preserved["status"] == "deleted"
         assert preserved["seed"] == 777
-        assert preserved["params"]["R0"] == pytest.approx(CONFERENCE_MODEL6_PARAMS["R0"])
+        assert preserved["params"]["R0"] == pytest.approx(DEFAULT_MODEL_PARAMS["R0"])
 
         # Recreating the deleted simulation works with the exact preserved parameters
         recreate = client.post(f"/api/simulations/{sim_id}/recreate")

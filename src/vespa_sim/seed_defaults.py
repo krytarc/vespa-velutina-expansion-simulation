@@ -1,4 +1,4 @@
-"""Seed vespa_results.sqlite with the conference-calibrated Model 6 preset & initial run."""
+"""Seed vespa_results.sqlite with the default model preset & initial run."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import DEFAULT_CLEAN_DB, DEFAULT_ORIGIN, DEFAULT_RESULTS_DB
 from .clean_db import CleanDatabase
-from .model6 import run_model6
+from .model import run_model
 from .results_db import ResultsDatabase
 
 DEFAULT_MODEL_PARAMS = {
@@ -45,9 +45,6 @@ DEFAULT_MODEL_PARAMS = {
         "water": 0.0,
     },
 }
-
-
-CONFERENCE_MODEL6_PARAMS = DEFAULT_MODEL_PARAMS
 
 
 def seed_default_data(
@@ -90,8 +87,8 @@ def seed_default_data(
             rdb.save_simulation_year(sim["id"], yr, cells, ystat, crows)
             rdb.update_simulation_progress(sim["id"], status="running", progress_pct=pct, current_year=yr)
 
-        res = run_model6(
-            CONFERENCE_MODEL6_PARAMS,
+        res = run_model(
+            DEFAULT_MODEL_PARAMS,
             env,
             start_year=2004,
             end_year=2035,

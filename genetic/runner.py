@@ -14,7 +14,7 @@ from .algorithm import run_genetic_breeding
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Run Vespa velutina Model 6 genetic calibration natively (no Docker).")
+    parser = argparse.ArgumentParser(description="Run Vespa velutina model genetic calibration natively (no Docker).")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="Path to GP JSON config.")
     parser.add_argument("--clean-db", type=Path, default=DEFAULT_CLEAN_DB, help="Path to data directory or environmental SQLite database.")
     parser.add_argument("--runs-dir", type=Path, default=DEFAULT_RUNS_DIR, help="Output directory for GP runs.")

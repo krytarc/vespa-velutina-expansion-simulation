@@ -197,10 +197,31 @@
   position: relative;
 }
 
+.chart-clickable {
+  cursor: zoom-in;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.chart-clickable:hover {
+  background: rgba(127, 160, 175, 0.06);
+}
+
+.chart-wrap-fullscreen {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .svg-chart {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.chart-wrap-fullscreen .svg-chart {
+  width: 100%;
+  height: 100%;
 }
 
 .chart-tooltip {

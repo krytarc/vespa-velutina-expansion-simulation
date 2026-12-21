@@ -9,6 +9,7 @@ import { LaunchSimModal } from './components/simulations/LaunchSimModal';
 import { SimulationDrawer } from './components/simulations/SimulationDrawer';
 import { TechnicalDocsView } from './components/views/TechnicalDocsView';
 import { UserGuideView } from './components/views/UserGuideView';
+import { useI18n } from './i18n/I18nContext';
 import type {
   AppView,
   CellInspection,
@@ -51,6 +52,7 @@ function initialTheme(): ThemeMode {
 }
 
 export const App: React.FC = () => {
+  const { t } = useI18n();
   const [theme, setTheme] = useState<ThemeMode>(initialTheme);
   const [activeView, setActiveView] = useState<AppView>('simulator');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -144,7 +146,7 @@ export const App: React.FC = () => {
         await loadBootstrap();
       } catch (err) {
         if (cancelled) return;
-        setBootstrapError(err instanceof Error ? err.message : 'Brak połączenia z backendem.');
+        setBootstrapError(err instanceof Error ? err.message : t('backendDisconnected'));
         retryTimer = window.setTimeout(attempt, 1200);
       }
     };
@@ -432,33 +434,31 @@ export const App: React.FC = () => {
       {activeView === 'simulator' &&
         (!meta ? (
           <main className="empty-state">
-            <h2>Łączenie z serwerem symulacji...</h2>
+            <h2>{t('connectingTitle')}</h2>
             <p>
               {bootstrapError
-                ? `Serwer jeszcze się uruchamia lub chwilowo nie odpowiada (${bootstrapError}). Ponawianie połączenia odbywa się automatycznie.`
-                : 'Wczytywanie warstw środowiskowych i listy symulacji z bazy danych.'}
+                ? t('connectingErr', { error: bootstrapError })
+                : t('connectingWait')}
             </p>
             <button type="button" className="btn btn-primary" onClick={() => loadBootstrap().catch(console.error)}>
-              Spróbuj ponownie teraz
+              {t('retryNow')}
             </button>
           </main>
         ) : !activeSim ? (
           <main className="empty-state">
-            <h2>Brak wybranej symulacji</h2>
-            <p>
-              Otwórz panel symulacji w prawym górnym rogu, aby wybrać gotowy przebieg lub uruchomić nową symulację w tle.
-            </p>
+            <h2>{t('noSimTitle')}</h2>
+            <p>{t('noSimBody')}</p>
             <button type="button" className="btn btn-primary" onClick={() => setDrawerOpen(true)}>
-              Otwórz panel symulacji
+              {t('openSimPanel')}
             </button>
           </main>
         ) : !stats ? (
           <main className="empty-state">
-            <h2>Wczytywanie symulacji...</h2>
+            <h2>{t('loadingSimTitle')}</h2>
             <p>
               {simLoading
-                ? `Pobieranie statystyk i klatek dla przebiegu „${activeSim.name}”.`
-                : `Przygotowywanie widoku dla przebiegu „${activeSim.name}”.`}
+                ? t('loadingSimFetching', { name: activeSim.name })
+                : t('loadingSimPreparing', { name: activeSim.name })}
             </p>
           </main>
         ) : (
@@ -482,7 +482,7 @@ export const App: React.FC = () => {
 
               <div className={`maps-grid ${dualMode ? 'dual' : ''}`}>
                 <MapPane
-                  label="Mapa A"
+                  label={t('mapA')}
                   theme={theme}
                   config={paneA}
                   onConfigChange={setPaneA}
@@ -506,7 +506,7 @@ export const App: React.FC = () => {
                 />
                 {dualMode && (
                   <MapPane
-                    label="Mapa B"
+                    label={t('mapB')}
                     theme={theme}
                     config={paneB}
                     onConfigChange={setPaneB}
@@ -548,8 +548,8 @@ export const App: React.FC = () => {
                   className={`sidebar-resizer ${resizingSidebar ? 'dragging' : ''}`}
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label="Zmień szerokość panelu bocznego"
-                  title="Przeciągnij, aby zmienić szerokość panelu bocznego (dwuklik resetuje)"
+                  aria-label={t('resizeSidebarAria')}
+                  title={t('resizeSidebarTitle')}
                   onPointerDown={handleStartSidebarResize}
                   onDoubleClick={() => setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
                 />

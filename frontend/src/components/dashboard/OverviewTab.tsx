@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { ObservationLayer, SimulationRecord, SimulationStats, ThemeMode } from '../../types/simulator';
 import { formatInt } from '../../utils/format';
 import { SvgLineChart } from './SvgLineChart';
@@ -20,71 +21,75 @@ export const OverviewTab: React.FC<Props> = ({
   currentYear,
   theme,
 }) => {
+  const { lang, t } = useI18n();
   const nVal = stats.europe.N[yearIndex] ?? 0;
   const yVal = stats.europe.Y[yearIndex] ?? 0;
-  const detPct = nVal > 0 ? `${((100 * yVal) / nVal).toFixed(1)}% wykrywalność` : 'brak kolonii';
+  const detPct =
+    nVal > 0
+      ? t('kpiDetectability', { pct: ((100 * yVal) / nVal).toFixed(1) })
+      : t('kpiNoColonies');
 
   const gbifSeries = useMemo(() => {
     if (!observations) return [];
     return [
-      { label: 'Symulacja (komórki Y)', color: '#f9733c', values: stats.europe.cells_Y },
+      { label: t('seriesSimCellsY'), color: '#f9733c', values: stats.europe.cells_Y },
       {
-        label: 'GBIF gniazda FR',
+        label: t('seriesGbifNestsFr'),
         color: '#38bdf8',
         values: stats.years.map((y) => observations.nests.by_year[String(y)]?.cells.length ?? 0),
       },
       {
-        label: 'GBIF osobniki Europa',
+        label: t('seriesGbifOccEu'),
         color: '#fbbf24',
         values: stats.years.map((y) => observations.occurrences.by_year[String(y)]?.cells.length ?? 0),
       },
     ];
-  }, [stats, observations]);
+  }, [stats, observations, t]);
 
   return (
     <>
-      <div className="section-label">Podsumowanie roku {currentYear}</div>
+      <div className="section-label">{t('yearSummary', { year: currentYear })}</div>
       <div className="kpi-grid">
         <div className="kpi-card accent-warm">
-          <span>Wszystkie kolonie (N)</span>
-          <strong>{formatInt(nVal)}</strong>
-          <small>{formatInt(stats.europe.cells_N[yearIndex])} komórek</small>
+          <span>{t('kpiAllN')}</span>
+          <strong>{formatInt(nVal, lang)}</strong>
+          <small>{t('kpiCellsCount', { count: formatInt(stats.europe.cells_N[yearIndex], lang) })}</small>
         </div>
         <div className="kpi-card accent-green">
-          <span>Wykryte kolonie (Y)</span>
-          <strong>{formatInt(yVal)}</strong>
+          <span>{t('kpiDetectedY')}</span>
+          <strong>{formatInt(yVal, lang)}</strong>
           <small>{detPct}</small>
         </div>
         <div className="kpi-card">
-          <span>Zlikwidowane gniazda</span>
-          <strong>{formatInt(stats.europe.removed[yearIndex])}</strong>
-          <small>wskaźnik a(t): {((stats.europe.removal_rate[yearIndex] ?? 0) * 100).toFixed(1)}%</small>
+          <span>{t('kpiRemoved')}</span>
+          <strong>{formatInt(stats.europe.removed[yearIndex], lang)}</strong>
+          <small>{t('kpiRemovalRate', { pct: ((stats.europe.removal_rate[yearIndex] ?? 0) * 100).toFixed(1) })}</small>
         </div>
         <div className="kpi-card">
-          <span>Zasięg p95 / dyspersja</span>
+          <span>{t('kpiRangeDispersal')}</span>
           <strong>{(stats.europe.p95_range_km[yearIndex] ?? 0).toFixed(0)} km</strong>
-          <small>śr. skok: {(stats.europe.mean_dispersal_km[yearIndex] ?? 0).toFixed(1)} km</small>
+          <small>{t('kpiMeanJump', { km: (stats.europe.mean_dispersal_km[yearIndex] ?? 0).toFixed(1) })}</small>
         </div>
       </div>
 
-      <div className="section-label">Dynamika i walidacja</div>
+      <div className="section-label">{t('sectionDynamics')}</div>
       <SvgLineChart
-        title="Dynamika populacji (Europa)"
-        subtitle="N, Y oraz usunięte kolonie"
+        title={t('chartPopTitle')}
+        subtitle={t('chartPopSub')}
         years={stats.years}
         currentYear={currentYear}
         theme={theme}
         series={[
-          { label: 'Wszystkie N', color: '#f9733c', values: stats.europe.N },
-          { label: 'Wykryte Y', color: '#38bdf8', values: stats.europe.Y },
-          { label: 'Usunięte', color: '#f87171', values: stats.europe.removed },
+          { label: t('seriesAllN'), color: '#f9733c', values: stats.europe.N },
+          { label: t('seriesDetectedY'), color: '#38bdf8', values: stats.europe.Y },
+          { label: t('seriesRemoved'), color: '#f87171', values: stats.europe.removed },
         ]}
       />
 
       {gbifSeries.length > 0 && (
         <SvgLineChart
-          title="Symulacja Y vs obserwacje GBIF"
-          subtitle="liczba zajętych komórek 10x10 km"
+          title={t('chartGbifTitle')}
+          subtitle={t('chartGbifSub')}
           years={stats.years}
           currentYear={currentYear}
           theme={theme}
@@ -93,20 +98,20 @@ export const OverviewTab: React.FC<Props> = ({
       )}
 
       <SvgLineChart
-        title="Zasięg frontu p95 i dyspersja"
-        subtitle="km od punktu startowego"
+        title={t('chartRangeTitle')}
+        subtitle={t('chartRangeSub')}
         years={stats.years}
         currentYear={currentYear}
         theme={theme}
         series={[
-          { label: 'Zasięg p95 (km)', color: '#18b87a', values: stats.europe.p95_range_km },
-          { label: 'Śr. dyspersja (km)', color: '#fbbf24', values: stats.europe.mean_dispersal_km },
+          { label: t('seriesP95Range'), color: '#18b87a', values: stats.europe.p95_range_km },
+          { label: t('seriesMeanDisp'), color: '#fbbf24', values: stats.europe.mean_dispersal_km },
         ]}
       />
 
       <div className="chart-card">
         <details className="params-disclosure">
-          <summary>Parametry użytego zestawu (JSON)</summary>
+          <summary>{t('paramsJsonSummary')}</summary>
           <pre className="meta-pre">{JSON.stringify(simulation.params, null, 2)}</pre>
         </details>
       </div>

@@ -18,7 +18,7 @@ _C_UINT8_P = ctypes.POINTER(ctypes.c_uint8)
 _C_FLOAT_P_7 = _C_FLOAT_P * 7
 
 
-class VespaModel6ParamsC(ctypes.Structure):
+class VespaModelParamsC(ctypes.Structure):
     _fields_ = [
         ("R0", ctypes.c_double),
         ("b", ctypes.c_double),
@@ -99,7 +99,7 @@ def get_lib() -> ctypes.CDLL:
     lib.vespa_rng_seed.argtypes = [ctypes.POINTER(VespaRngC), ctypes.c_uint64]
     lib.vespa_rng_seed.restype = None
 
-    lib.vespa_removal_rate.argtypes = [ctypes.POINTER(VespaModel6ParamsC), ctypes.c_int32]
+    lib.vespa_removal_rate.argtypes = [ctypes.POINTER(VespaModelParamsC), ctypes.c_int32]
     lib.vespa_removal_rate.restype = ctypes.c_double
 
     lib.vespa_compute_habitat.argtypes = [
@@ -129,8 +129,8 @@ def get_lib() -> ctypes.CDLL:
     ]
     lib.vespa_observe_state.restype = None
 
-    lib.vespa_model6_step.argtypes = [
-        ctypes.POINTER(VespaModel6ParamsC),
+    lib.vespa_model_step.argtypes = [
+        ctypes.POINTER(VespaModelParamsC),
         ctypes.c_int32,
         ctypes.c_int32,
         ctypes.c_int32,
@@ -150,7 +150,7 @@ def get_lib() -> ctypes.CDLL:
         _C_INT32_P,
         ctypes.POINTER(VespaStepStatsC),
     ]
-    lib.vespa_model6_step.restype = ctypes.c_int32
+    lib.vespa_model_step.restype = ctypes.c_int32
 
     lib.vespa_box_sum_2d.argtypes = [
         ctypes.c_int32,
@@ -201,14 +201,14 @@ def build_c_params(
     cell_km: float = 10.0,
     dispersal_trials: int = 1200,
     population_gate: dict | None = None,
-) -> VespaModel6ParamsC:
-    """Convert Python Model 6 dict into the C struct."""
+) -> VespaModelParamsC:
+    """Convert Python model parameter dict into the C struct."""
     rem = params["removal_schedule"]
     car = params["car_dispersal"]
     lng = params["long_dispersal"]
     gate = population_gate or {}
 
-    cp = VespaModel6ParamsC()
+    cp = VespaModelParamsC()
     cp.R0 = float(params["R0"])
     cp.b = float(params["b"])
     cp.mean_dispersal_km = float(params.get("mean_dispersal_km", 55.0))
@@ -329,8 +329,8 @@ def observe_state(
     return out_y
 
 
-def model6_step(
-    c_params: VespaModel6ParamsC,
+def model_step(
+    c_params: VespaModelParamsC,
     census_year: int,
     origin_xy: tuple[float, float],
     state_n: np.ndarray,
@@ -367,7 +367,7 @@ def model6_step(
     out_next = np.empty((rows, cols), dtype=np.int32)
     stats = VespaStepStatsC()
 
-    lib.vespa_model6_step(
+    lib.vespa_model_step(
         ctypes.byref(c_params),
         int(census_year),
         rows,

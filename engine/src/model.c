@@ -14,7 +14,7 @@ void vespa_rng_seed(VespaRng *rng, uint64_t seed) {
     rng->spare_gauss = 0.0;
 }
 
-double vespa_removal_rate(const VespaModel6Params *p, int32_t year) {
+double vespa_removal_rate(const VespaModelParams *p, int32_t year) {
     if (year <= p->removal_start_year) {
         return p->removal_initial_a;
     }
@@ -171,8 +171,8 @@ static int cmp_double_asc(const void *a, const void *b) {
     return (da > db) - (da < db);
 }
 
-int32_t vespa_model6_step(
-    const VespaModel6Params *p,
+int32_t vespa_model_step(
+    const VespaModelParams *p,
     int32_t census_year,
     int32_t rows,
     int32_t cols,
