@@ -173,8 +173,14 @@ TEXT: dict[str, dict[str, Any]] = {
         "sec_sim_fit": "**Simulation & fitness weights**",
         "lbl_trials": "Dispersal trials",
         "lbl_end_year": "End year",
+        "lbl_rep_seeds_mode": "Replication seeds mode",
+        "mode_seeds_range": "Start seed + count (n)",
+        "mode_seeds_list": "Manual list",
+        "lbl_seed_start": "Start seed",
+        "lbl_seed_count": "Count (n)",
         "lbl_rep_seeds": "Replication seeds (comma-separated)",
-        "warn_seeds": "Replication seeds must be integers.",
+        "seeds_preview": "Seeds ({n}): {preview}",
+        "warn_seeds": "Replication seeds must be a non-empty list of integers.",
         "lbl_w_range": "Range",
         "lbl_w_pattern": "Pattern",
         "lbl_w_disp": "Dispersion",
@@ -268,8 +274,14 @@ TEXT: dict[str, dict[str, Any]] = {
         "sec_sim_fit": "**Symulacja i wagi funkcji fitness**",
         "lbl_trials": "Próby dyspersji",
         "lbl_end_year": "Rok końcowy",
+        "lbl_rep_seeds_mode": "Tryb ziaren replikacji",
+        "mode_seeds_range": "Początkowy seed + ilość (n)",
+        "mode_seeds_list": "Lista ręczna",
+        "lbl_seed_start": "Początkowy seed",
+        "lbl_seed_count": "Ilość (n)",
         "lbl_rep_seeds": "Ziarna replikacji (oddzielone przecinkiem)",
-        "warn_seeds": "Ziarna replikacji muszą być liczbami całkowitymi.",
+        "seeds_preview": "Seedy ({n}): {preview}",
+        "warn_seeds": "Ziarna replikacji muszą być niepustą listą liczb całkowitych.",
         "lbl_w_range": "Zasięg",
         "lbl_w_pattern": "Wzorzec",
         "lbl_w_disp": "Rozproszenie",
@@ -644,16 +656,61 @@ def _render_new_calibration_view() -> None:
     cfg["algorithm"]["patience"] = o5.number_input(_tr("lbl_patience"), 1, 200, int(cfg["algorithm"]["patience"]))
 
     st.markdown(_tr("sec_sim_fit"))
-    s1, s2, s3 = st.columns([1, 1, 1.5])
+    s1, s2, s3 = st.columns([1, 1, 1.8])
     cfg["simulation"]["dispersal_trials_per_source"] = s1.number_input(
         _tr("lbl_trials"), 50, 2000, int(cfg["simulation"]["dispersal_trials_per_source"]), step=50
     )
     cfg["simulation"]["end_year"] = s2.number_input(_tr("lbl_end_year"), 2006, 2025, int(cfg["simulation"]["end_year"]))
-    seeds_str = s3.text_input(_tr("lbl_rep_seeds"), value=",".join(str(x) for x in cfg["replication_seeds"]))
-    try:
-        cfg["replication_seeds"] = [int(x.strip()) for x in seeds_str.split(",") if x.strip()]
-    except ValueError:
-        st.warning(_tr("warn_seeds"))
+
+    cur_seeds = [int(x) for x in (cfg.get("replication_seeds") or [101])]
+    is_consecutive = len(cur_seeds) >= 1 and cur_seeds == list(range(cur_seeds[0], cur_seeds[0] + len(cur_seeds)))
+    if "rep_seeds_mode" not in st.session_state:
+        st.session_state["rep_seeds_mode"] = "range" if is_consecutive else "list"
+
+    with s3:
+        seed_mode = st.radio(
+            _tr("lbl_rep_seeds_mode"),
+            options=["range", "list"],
+            format_func=lambda m: _tr("mode_seeds_range") if m == "range" else _tr("mode_seeds_list"),
+            horizontal=True,
+            key="rep_seeds_mode",
+        )
+        if seed_mode == "range":
+            rc1, rc2 = st.columns(2)
+            start_seed = rc1.number_input(
+                _tr("lbl_seed_start"),
+                min_value=0,
+                max_value=99999999,
+                value=int(cur_seeds[0]),
+                step=1,
+            )
+            seed_count = rc2.number_input(
+                _tr("lbl_seed_count"),
+                min_value=1,
+                max_value=200,
+                value=max(1, len(cur_seeds)),
+                step=1,
+            )
+            gen_seeds = list(range(int(start_seed), int(start_seed) + int(seed_count)))
+            cfg["replication_seeds"] = gen_seeds
+            if len(gen_seeds) <= 6:
+                preview_txt = ", ".join(str(x) for x in gen_seeds)
+            else:
+                preview_txt = f"{gen_seeds[0]}, {gen_seeds[1]}, {gen_seeds[2]}, ..., {gen_seeds[-1]}"
+            st.caption(_tr("seeds_preview", n=len(gen_seeds), preview=preview_txt))
+        else:
+            seeds_str = st.text_input(
+                _tr("lbl_rep_seeds"),
+                value=",".join(str(x) for x in cur_seeds),
+            )
+            try:
+                parsed_seeds = [int(x.strip()) for x in seeds_str.split(",") if x.strip()]
+                if not parsed_seeds:
+                    st.warning(_tr("warn_seeds"))
+                else:
+                    cfg["replication_seeds"] = parsed_seeds
+            except ValueError:
+                st.warning(_tr("warn_seeds"))
 
     w1, w2, w3, w4, w5 = st.columns(5)
     cfg["fitness"]["range_weight"] = w1.number_input(_tr("lbl_w_range"), 0.0, 1.0, float(cfg["fitness"]["range_weight"]), 0.05)
