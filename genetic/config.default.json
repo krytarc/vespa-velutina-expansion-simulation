@@ -39,7 +39,7 @@
     "dispersion_weight": 0.20,
     "cell_sparsity_weight": 0.10,
     "count_weight": 0.20,
-    "complexity_weight": 0.02,
+    "complexity_weight": 0.0,
     "noise_weight": 0.50
   },
   "population_gate": {
@@ -57,7 +57,8 @@
     "crossover_rate": 0.80,
     "mutation_rate": 0.25,
     "mutation_sigma": 0.12,
-    "mask_flip_rate": 0.10,
+    "use_bio_masks": false,
+    "mask_flip_rate": 0.0,
     "patience": 25,
     "workers": 4,
     "seed": 42

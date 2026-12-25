@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--runs-dir", type=Path, default=DEFAULT_RUNS_DIR, help="Output directory for GP runs.")
     parser.add_argument("--run-id", type=str, default=None, help="Optional explicit run directory ID.")
     parser.add_argument("--name", type=str, default=None, help="Optional human-readable run name override.")
+    parser.add_argument("--resume", action="store_true", help="Resume an existing run in-place from its checkpoint.")
     args = parser.parse_args(argv)
 
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
@@ -28,8 +29,9 @@ def main(argv: list[str] | None = None) -> None:
 
     run_id = args.run_id or datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = args.runs_dir / run_id
-    print(f"[GP] Starting run {run_id} -> {run_dir}", flush=True)
-    summary = run_genetic_breeding(cfg, run_dir, clean_db_path=args.clean_db)
+    mode_lbl = "Resuming" if args.resume else "Starting"
+    print(f"[GP] {mode_lbl} run {run_id} -> {run_dir}", flush=True)
+    summary = run_genetic_breeding(cfg, run_dir, clean_db_path=args.clean_db, resume=args.resume)
     print(f"[GP] Finished: {json.dumps(summary)}", flush=True)
 
 

@@ -61,6 +61,37 @@ def _gp_reachable() -> bool:
     return _gp_host_running() or _gp_local_running()
 
 
+def _spawn_gp_streamlit(in_docker: bool) -> subprocess.Popen | None:
+    gp_script = Path(__file__).resolve().parents[1] / "genetic" / "ui" / "app.py"
+    if not gp_script.is_file():
+        return None
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(gp_script),
+        "--server.port",
+        str(GP_UI_PORT),
+        "--server.headless",
+        "true",
+        "--browser.gatherUsageStats",
+        "false",
+    ]
+    if in_docker:
+        cmd.extend([
+            "--server.address",
+            "0.0.0.0",
+            "--server.baseUrlPath",
+            "/gp",
+            "--server.enableCORS",
+            "false",
+            "--server.enableXsrfProtection",
+            "false",
+        ])
+    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 class InitialColonyIn(BaseModel):
     cell: tuple[int, int] = DEFAULT_ORIGIN
     count: int = Field(default=1, ge=1, le=1000)
@@ -132,6 +163,8 @@ def create_app(
         state.elevation_payload = None
         state.countries_payload = None
         state.observations_payload = None
+        if seed_on_startup and Path("/.dockerenv").exists() and not _gp_reachable():
+            _spawn_gp_streamlit(in_docker=True)
         yield
         state.worker.shutdown()
 
@@ -181,43 +214,12 @@ def create_app(
                 "message": "Panel kalibracji już działa.",
             }
 
-        gp_script = Path(__file__).resolve().parents[1] / "genetic" / "ui" / "app.py"
-        if not gp_script.is_file():
-            raise HTTPException(status_code=500, detail="Nie znaleziono skryptu panelu GP (genetic/ui/app.py).")
-
-        cmd = [
-            sys.executable,
-            "-m",
-            "streamlit",
-            "run",
-            str(gp_script),
-            "--server.port",
-            str(GP_UI_PORT),
-            "--server.headless",
-            "true",
-            "--browser.gatherUsageStats",
-            "false",
-        ]
-        if in_docker:
-            cmd.extend([
-                "--server.address",
-                "0.0.0.0",
-                "--server.baseUrlPath",
-                "/gp",
-                "--server.enableCORS",
-                "false",
-                "--server.enableXsrfProtection",
-                "false",
-            ])
-
         target_url = "/gp/" if in_docker else GP_UI_URL
         health_url = f"http://127.0.0.1:{GP_UI_PORT}{'/gp' if in_docker else ''}/_stcore/health"
         try:
-            subprocess.Popen(
-                cmd,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            proc = _spawn_gp_streamlit(in_docker=in_docker)
+            if proc is None:
+                raise HTTPException(status_code=500, detail="Nie znaleziono skryptu panelu GP (genetic/ui/app.py).")
             import urllib.request
 
             for _ in range(48):

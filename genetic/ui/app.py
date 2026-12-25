@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
+import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -128,10 +131,23 @@ TEXT: dict[str, dict[str, Any]] = {
         "runs_title": "Calibration runs",
         "runs_sub": "Output directory: genetic/runs/",
         "runs_empty": "No calibration runs yet. Switch to New calibration to launch the first run.",
-        "auto_refresh": "Auto 3 s",
+        "auto_refresh": "Auto-refresh",
         "btn_stop": "Stop",
-        "toast_stop": "Stop signal sent; run will halt after the current generation.",
+        "toast_stop": "Calibration stopped immediately. Completed generations are saved.",
         "btn_refresh": "Refresh",
+        "btn_settings": "Settings",
+        "btn_retry": "Retry",
+        "btn_resume": "Resume",
+        "btn_delete": "Delete",
+        "dlg_settings_title": "Run settings",
+        "dlg_settings_missing": "No saved configuration file found for this run.",
+        "dlg_sec_alg": "**Algorithm & operators**",
+        "dlg_sec_sim": "**Simulation & fitness**",
+        "dlg_raw_cfg": "Raw configuration JSON",
+        "toast_refreshed": "Refreshed ({ts})",
+        "toast_retried": "Restarted run {run_id}.",
+        "toast_resumed": "Resumed run {run_id} from generation {gen}.",
+        "toast_deleted": "Deleted run {run_id}.",
         "btn_send_sim": "Send to simulator",
         "promoted_desc": "Bred in GP ({run_id}), fitness {fitness}",
         "promoted_ok": "Saved parameter set {id} to vespa_results.sqlite and enabled it for the simulator.",
@@ -174,10 +190,10 @@ TEXT: dict[str, dict[str, Any]] = {
         "lbl_trials": "Dispersal trials",
         "lbl_end_year": "End year",
         "lbl_rep_seeds_mode": "Replication seeds mode",
-        "mode_seeds_range": "Start seed + count (n)",
+        "mode_seeds_range": "Start seed + count",
         "mode_seeds_list": "Manual list",
         "lbl_seed_start": "Start seed",
-        "lbl_seed_count": "Count (n)",
+        "lbl_seed_count": "Count",
         "lbl_rep_seeds": "Replication seeds (comma-separated)",
         "seeds_preview": "Seeds ({n}): {preview}",
         "warn_seeds": "Replication seeds must be a non-empty list of integers.",
@@ -229,10 +245,23 @@ TEXT: dict[str, dict[str, Any]] = {
         "runs_title": "Przebiegi kalibracji",
         "runs_sub": "Katalog zapisu: genetic/runs/",
         "runs_empty": "Nie ma jeszcze żadnego przebiegu. Przejdź do sekcji Nowa kalibracja, aby uruchomić pierwszą hodowlę.",
-        "auto_refresh": "Auto 3 s",
+        "auto_refresh": "Auto-odświeżanie",
         "btn_stop": "Zatrzymaj",
-        "toast_stop": "Wysłano sygnał zatrzymania po bieżącym pokoleniu.",
+        "toast_stop": "Kalibracja zatrzymana natychmiast. Ukończone pokolenia zostały zapisane.",
         "btn_refresh": "Odśwież",
+        "btn_settings": "Ustawienia",
+        "btn_retry": "Ponów",
+        "btn_resume": "Wznów",
+        "btn_delete": "Usuń",
+        "dlg_settings_title": "Ustawienia przebiegu",
+        "dlg_settings_missing": "Brak zapisanego pliku konfiguracji dla tego przebiegu.",
+        "dlg_sec_alg": "**Algorytm i operatory**",
+        "dlg_sec_sim": "**Symulacja i funkcja fitness**",
+        "dlg_raw_cfg": "Surowa konfiguracja JSON",
+        "toast_refreshed": "Odświeżono ({ts})",
+        "toast_retried": "Uruchomiono ponownie przebieg {run_id}.",
+        "toast_resumed": "Wznowiono przebieg {run_id} od pokolenia {gen}.",
+        "toast_deleted": "Usunięto przebieg {run_id}.",
         "btn_send_sim": "Przekaż do symulatora",
         "promoted_desc": "Wyhodowano w GP ({run_id}), fitness {fitness}",
         "promoted_ok": "Zapisano zestaw {id} w vespa_results.sqlite i udostępniono symulatorowi.",
@@ -275,10 +304,10 @@ TEXT: dict[str, dict[str, Any]] = {
         "lbl_trials": "Próby dyspersji",
         "lbl_end_year": "Rok końcowy",
         "lbl_rep_seeds_mode": "Tryb ziaren replikacji",
-        "mode_seeds_range": "Początkowy seed + ilość (n)",
+        "mode_seeds_range": "Początkowy seed + ilość",
         "mode_seeds_list": "Lista ręczna",
         "lbl_seed_start": "Początkowy seed",
-        "lbl_seed_count": "Ilość (n)",
+        "lbl_seed_count": "Ilość",
         "lbl_rep_seeds": "Ziarna replikacji (oddzielone przecinkiem)",
         "seeds_preview": "Seedy ({n}): {preview}",
         "warn_seeds": "Ziarna replikacji muszą być niepustą listą liczb całkowitych.",
@@ -337,6 +366,62 @@ def _load_json(path: Path, default: Any = None) -> Any:
         return default
 
 
+def _is_pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _stop_gp_run_immediately(run_dir: Path) -> None:
+    """Terminate the GP runner process group immediately while preserving completed checkpoints."""
+    (run_dir / "stop.flag").write_text("stop", encoding="utf-8")
+    pid_file = run_dir / "runner.pid"
+    pid: int | None = None
+    if pid_file.is_file():
+        try:
+            pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except ValueError:
+            pid = None
+
+    if pid is not None and _is_pid_alive(pid):
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except OSError:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        for _ in range(10):
+            if not _is_pid_alive(pid):
+                break
+            time.sleep(0.05)
+        if _is_pid_alive(pid):
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except OSError:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+    pid_file.unlink(missing_ok=True)
+
+    status_path = run_dir / "status.json"
+    st_doc = _load_json(status_path, {}) or {}
+    if st_doc:
+        st_doc["state"] = "stopped"
+        st_doc["message"] = "Stopped by user"
+        st_doc["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        tmp = status_path.with_name(status_path.name + ".tmp")
+        tmp.write_text(json.dumps(st_doc, indent=2), encoding="utf-8")
+        tmp.replace(status_path)
+
+
 def _list_runs() -> list[dict[str, Any]]:
     DEFAULT_RUNS_DIR.mkdir(parents=True, exist_ok=True)
     items: list[dict[str, Any]] = []
@@ -346,12 +431,22 @@ def _list_runs() -> list[dict[str, Any]]:
         status = _load_json(d / "status.json", {}) or {}
         best = _load_json(d / "best.json", {}) or {}
         summary = _load_json(d / "summary.json", {}) or {}
+        launch_cfg = _load_json(d / "config.launch.json", {}) or {}
+        state = status.get("state", "unknown")
+        pid_file = d / "runner.pid"
+        if state == "running" and pid_file.is_file():
+            try:
+                pid = int(pid_file.read_text(encoding="utf-8").strip())
+                if not _is_pid_alive(pid):
+                    state = "stopped"
+            except ValueError:
+                pass
         items.append(
             {
                 "run_id": d.name,
                 "dir": d,
-                "run_name": status.get("run_name") or summary.get("run_name") or d.name,
-                "state": status.get("state", "unknown"),
+                "run_name": status.get("run_name") or summary.get("run_name") or launch_cfg.get("run_name") or d.name,
+                "state": state,
                 "generation": int(status.get("generation", 0)),
                 "total_generations": int(status.get("total_generations", 0)),
                 "progress_pct": float(status.get("progress_pct", 0.0)),
@@ -444,66 +539,52 @@ def _render_sidebar(runs: list[dict[str, Any]]) -> str:
         return str(page)
 
 
-def _render_runs_view(runs: list[dict[str, Any]], rdb: ResultsDatabase) -> None:
-    st.markdown(
-        f'<div class="gp-header"><span class="gp-title">{_tr("runs_title")}</span>'
-        f'<span class="gp-sub">{_tr("runs_sub")}</span></div>',
-        unsafe_allow_html=True,
+def _launch_gp_subprocess(
+    parsed: dict[str, Any],
+    *,
+    run_id: str | None = None,
+    resume: bool = False,
+) -> str:
+    target_id = run_id or datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_dir = DEFAULT_RUNS_DIR / target_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "stop.flag").unlink(missing_ok=True)
+    cfg_file = run_dir / "config.launch.json"
+    cfg_file.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
+
+    log_mode = "a" if resume else "w"
+    log_file = (run_dir / "runner.log").open(log_mode, encoding="utf-8")
+    if resume:
+        log_file.write(f"\n=== RESUMED {datetime.datetime.now(datetime.timezone.utc).isoformat()} ===\n")
+        log_file.flush()
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "genetic.runner",
+        "--config",
+        str(cfg_file),
+        "--clean-db",
+        str(DEFAULT_CLEAN_DB),
+        "--runs-dir",
+        str(DEFAULT_RUNS_DIR),
+        "--run-id",
+        target_id,
+    ]
+    if resume:
+        cmd.append("--resume")
+
+    proc = subprocess.Popen(
+        cmd,
+        stdout=log_file,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
     )
+    (run_dir / "runner.pid").write_text(str(proc.pid), encoding="utf-8")
+    return target_id
 
-    if not runs:
-        st.info(_tr("runs_empty"))
-        return
 
-    run_ids = [r["run_id"] for r in runs]
-    sel_id = st.session_state.get("selected_run_id")
-    if sel_id not in run_ids:
-        sel_id = run_ids[0]
-        st.session_state["selected_run_id"] = sel_id
-
-    chosen = next(r for r in runs if r["run_id"] == sel_id)
-
-    top_l, top_r = st.columns([3, 2])
-    with top_l:
-        st.markdown(
-            f"**{chosen['run_name']}** &nbsp; `{chosen['run_id']}` &nbsp; {_status_badge_html(chosen['state'])}",
-            unsafe_allow_html=True,
-        )
-        msg = chosen["status"].get("message", "")
-        if msg:
-            st.caption(msg)
-
-    with top_r:
-        act_cols = st.columns([1, 1, 1.3])
-        auto_ref = False
-        if chosen["state"] == "running":
-            auto_ref = act_cols[0].checkbox(_tr("auto_refresh"), value=True)
-            if act_cols[1].button(_tr("btn_stop"), use_container_width=True):
-                (chosen["dir"] / "stop.flag").write_text("stop", encoding="utf-8")
-                st.toast(_tr("toast_stop"))
-        else:
-            if act_cols[0].button(_tr("btn_refresh"), use_container_width=True):
-                st.rerun()
-
-        has_best = bool(chosen["best"] and chosen["best"].get("model_params"))
-        if act_cols[2].button(
-            _tr("btn_send_sim"),
-            type="primary",
-            disabled=not has_best,
-            use_container_width=True,
-        ):
-            saved = rdb.save_parameter_set(
-                name=f"{chosen['run_name']} ({chosen['run_id']})",
-                description=_tr("promoted_desc", run_id=chosen["run_id"], fitness=chosen["best"].get("fitness")),
-                source="gp",
-                gp_run_id=chosen["run_id"],
-                fitness_score=chosen["best"].get("fitness"),
-                params=chosen["best"]["model_params"],
-                masks=chosen["best"].get("masks"),
-                allowed_for_simulation=True,
-            )
-            st.success(_tr("promoted_ok", id=saved["id"]))
-
+def _render_run_body(chosen: dict[str, Any]) -> None:
     st.progress(min(1.0, max(0.0, chosen["progress_pct"] / 100.0)))
 
     m1, m2, m3, m4 = st.columns(4)
@@ -597,7 +678,7 @@ def _render_runs_view(runs: list[dict[str, Any]], rdb: ResultsDatabase) -> None:
                 st.plotly_chart(bar_fig, use_container_width=True)
 
             masks = best_doc.get("masks") or []
-            if len(masks) == len(BIO_KEYS):
+            if len(masks) == len(BIO_KEYS) and any(not m for m in masks):
                 st.markdown(_tr("active_bio"))
                 yes_lbl, no_lbl = _tr("yes"), _tr("no")
                 tags = "".join(
@@ -623,9 +704,199 @@ def _render_runs_view(runs: list[dict[str, Any]], rdb: ResultsDatabase) -> None:
             lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
             st.code("\n".join(lines[-40:]) if lines else _tr("empty_log"), language="text")
 
-    if auto_ref and chosen["state"] == "running":
-        time.sleep(3)
+
+@st.fragment(run_every=3)
+def _render_live_run_fragment(run_id: str) -> None:
+    fresh_runs = _list_runs()
+    chosen = next((r for r in fresh_runs if r["run_id"] == run_id), None)
+    if chosen is None:
+        return
+    if chosen["state"] not in ("running", "unknown"):
         st.rerun()
+    _render_run_body(chosen)
+
+
+def _format_run_settings_tables(cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    alg = cfg.get("algorithm") or {}
+    sim = cfg.get("simulation") or {}
+    fit = cfg.get("fitness") or {}
+    seeds = cfg.get("replication_seeds") or []
+    if len(seeds) <= 8:
+        seeds_txt = ", ".join(str(x) for x in seeds)
+    else:
+        seeds_txt = f"{seeds[0]}, {seeds[1]}, ..., {seeds[-1]} ({len(seeds)})"
+
+    col_p = _tr("col_param")
+    col_v = _tr("col_value")
+    alg_rows = [
+        (_tr("lbl_pop"), alg.get("population_size")),
+        (_tr("lbl_gens"), alg.get("generations")),
+        (_tr("lbl_workers"), alg.get("workers")),
+        (_tr("lbl_seed"), alg.get("seed")),
+        (_tr("lbl_cross"), alg.get("crossover_rate")),
+        (_tr("lbl_mut"), alg.get("mutation_rate")),
+        (_tr("lbl_sigma"), alg.get("mutation_sigma")),
+        (_tr("lbl_elite"), alg.get("elite_count")),
+        (_tr("lbl_patience"), alg.get("patience")),
+    ]
+    sim_rows = [
+        (_tr("lbl_trials"), sim.get("dispersal_trials_per_source")),
+        (_tr("lbl_end_year"), sim.get("end_year")),
+        (_tr("lbl_rep_seeds").split(" (")[0], seeds_txt or _tr("none_val")),
+        (_tr("lbl_w_range"), fit.get("range_weight")),
+        (_tr("lbl_w_pattern"), fit.get("density_pattern_weight")),
+        (_tr("lbl_w_disp"), fit.get("dispersion_weight")),
+        (_tr("lbl_w_cells"), fit.get("cell_sparsity_weight")),
+        (_tr("lbl_w_count"), fit.get("count_weight")),
+    ]
+    df_alg = pd.DataFrame([{col_p: k, col_v: str(v)} for k, v in alg_rows])
+    df_sim = pd.DataFrame([{col_p: k, col_v: str(v)} for k, v in sim_rows])
+    return df_alg, df_sim
+
+
+@st.dialog("Settings", width="large")
+def _open_run_settings_dialog(chosen: dict[str, Any]) -> None:
+    st.markdown(f"### {_tr('dlg_settings_title')}")
+    st.caption(f"{chosen['run_name']}  |  {chosen['run_id']}")
+    cfg_path = chosen["dir"] / "config.json"
+    if not cfg_path.is_file():
+        cfg_path = chosen["dir"] / "config.launch.json"
+    cfg = _load_json(cfg_path, None)
+    if not cfg:
+        st.warning(_tr("dlg_settings_missing"))
+        return
+    df_alg, df_sim = _format_run_settings_tables(cfg)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(_tr("dlg_sec_alg"))
+        st.dataframe(df_alg, use_container_width=True, hide_index=True)
+    with c2:
+        st.markdown(_tr("dlg_sec_sim"))
+        st.dataframe(df_sim, use_container_width=True, hide_index=True)
+    with st.expander(_tr("dlg_raw_cfg")):
+        st.code(json.dumps(cfg, indent=2), language="json")
+
+
+def _render_runs_view(runs: list[dict[str, Any]], rdb: ResultsDatabase) -> None:
+    st.markdown(
+        f'<div class="gp-header"><span class="gp-title">{_tr("runs_title")}</span>'
+        f'<span class="gp-sub">{_tr("runs_sub")}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+    refreshed_ts = st.session_state.pop("gp_refreshed_ts", None)
+    if refreshed_ts:
+        st.toast(_tr("toast_refreshed", ts=refreshed_ts))
+
+    if not runs:
+        st.info(_tr("runs_empty"))
+        return
+
+    run_ids = [r["run_id"] for r in runs]
+    sel_id = st.session_state.get("selected_run_id")
+    if sel_id not in run_ids:
+        sel_id = run_ids[0]
+        st.session_state["selected_run_id"] = sel_id
+
+    chosen = next(r for r in runs if r["run_id"] == sel_id)
+    is_live = chosen["state"] in ("running", "unknown")
+
+    top_l, top_r = st.columns([2.0, 3.0])
+    with top_l:
+        st.markdown(
+            f"**{chosen['run_name']}** &nbsp; `{chosen['run_id']}` &nbsp; {_status_badge_html(chosen['state'])}",
+            unsafe_allow_html=True,
+        )
+        msg = chosen["status"].get("message", "")
+        if msg:
+            st.caption(msg)
+
+    with top_r:
+        if is_live:
+            act_cols = st.columns([1.05, 0.85, 0.85, 0.85, 1.3])
+            auto_ref = act_cols[0].checkbox(_tr("auto_refresh"), value=True, key="gp_auto_ref")
+            if act_cols[1].button(_tr("btn_settings"), key="btn_settings_live", use_container_width=True):
+                _open_run_settings_dialog(chosen)
+            if act_cols[2].button(_tr("btn_refresh"), key="btn_refresh_live", use_container_width=True):
+                st.session_state["gp_refreshed_ts"] = datetime.datetime.now().strftime("%H:%M:%S")
+                st.rerun()
+            if act_cols[3].button(_tr("btn_stop"), key="btn_stop_live", use_container_width=True):
+                _stop_gp_run_immediately(chosen["dir"])
+                st.toast(_tr("toast_stop"))
+                st.rerun()
+            send_col = act_cols[4]
+        else:
+            auto_ref = False
+            retry_cfg_path = chosen["dir"] / "config.launch.json"
+            if not retry_cfg_path.is_file():
+                retry_cfg_path = chosen["dir"] / "config.json"
+            can_continue = (
+                chosen["state"] in ("failed", "stopped")
+                and retry_cfg_path.is_file()
+                and (chosen["total_generations"] == 0 or chosen["generation"] < chosen["total_generations"])
+            )
+            if can_continue:
+                act_cols = st.columns([0.85, 0.8, 0.8, 0.7, 1.3])
+                if act_cols[0].button(_tr("btn_settings"), key="btn_settings_idle", use_container_width=True):
+                    _open_run_settings_dialog(chosen)
+                if act_cols[1].button(_tr("btn_refresh"), key="btn_refresh_idle", use_container_width=True):
+                    st.session_state["gp_refreshed_ts"] = datetime.datetime.now().strftime("%H:%M:%S")
+                    st.rerun()
+                is_resume = chosen["generation"] > 0
+                action_lbl = _tr("btn_resume") if is_resume else _tr("btn_retry")
+                if act_cols[2].button(action_lbl, key="btn_retry_idle", use_container_width=True):
+                    retry_cfg = _load_json(retry_cfg_path, None)
+                    if retry_cfg:
+                        _launch_gp_subprocess(retry_cfg, run_id=chosen["run_id"], resume=is_resume)
+                        st.session_state["selected_run_id"] = chosen["run_id"]
+                        if is_resume:
+                            st.toast(_tr("toast_resumed", run_id=chosen["run_id"], gen=chosen["generation"] + 1))
+                        else:
+                            st.toast(_tr("toast_retried", run_id=chosen["run_id"]))
+                        st.rerun()
+                if act_cols[3].button(_tr("btn_delete"), key="btn_delete_idle", use_container_width=True):
+                    shutil.rmtree(chosen["dir"], ignore_errors=True)
+                    st.session_state.pop("selected_run_id", None)
+                    st.toast(_tr("toast_deleted", run_id=chosen["run_id"]))
+                    st.rerun()
+                send_col = act_cols[4]
+            else:
+                act_cols = st.columns([0.9, 0.85, 0.75, 1.35])
+                if act_cols[0].button(_tr("btn_settings"), key="btn_settings_idle", use_container_width=True):
+                    _open_run_settings_dialog(chosen)
+                if act_cols[1].button(_tr("btn_refresh"), key="btn_refresh_idle", use_container_width=True):
+                    st.session_state["gp_refreshed_ts"] = datetime.datetime.now().strftime("%H:%M:%S")
+                    st.rerun()
+                if act_cols[2].button(_tr("btn_delete"), key="btn_delete_idle", use_container_width=True):
+                    shutil.rmtree(chosen["dir"], ignore_errors=True)
+                    st.session_state.pop("selected_run_id", None)
+                    st.toast(_tr("toast_deleted", run_id=chosen["run_id"]))
+                    st.rerun()
+                send_col = act_cols[3]
+
+        has_best = bool(chosen["best"] and chosen["best"].get("model_params"))
+        if send_col.button(
+            _tr("btn_send_sim"),
+            type="primary",
+            disabled=not has_best,
+            use_container_width=True,
+        ):
+            saved = rdb.save_parameter_set(
+                name=f"{chosen['run_name']} ({chosen['run_id']})",
+                description=_tr("promoted_desc", run_id=chosen["run_id"], fitness=chosen["best"].get("fitness")),
+                source="gp",
+                gp_run_id=chosen["run_id"],
+                fitness_score=chosen["best"].get("fitness"),
+                params=chosen["best"]["model_params"],
+                masks=chosen["best"].get("masks"),
+                allowed_for_simulation=True,
+            )
+            st.success(_tr("promoted_ok", id=saved["id"]))
+
+    if is_live and auto_ref:
+        _render_live_run_fragment(chosen["run_id"])
+    else:
+        _render_run_body(chosen)
 
 
 def _render_new_calibration_view() -> None:
@@ -741,30 +1012,7 @@ def _render_new_calibration_view() -> None:
     if b2.button(_tr("btn_launch"), type="primary", use_container_width=True):
         try:
             parsed = json.loads(edited_json)
-            run_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            run_dir = DEFAULT_RUNS_DIR / run_id
-            run_dir.mkdir(parents=True, exist_ok=True)
-            cfg_file = run_dir / "config.launch.json"
-            cfg_file.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
-
-            log_file = (run_dir / "runner.log").open("w", encoding="utf-8")
-            subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "genetic.runner",
-                    "--config",
-                    str(cfg_file),
-                    "--clean-db",
-                    str(DEFAULT_CLEAN_DB),
-                    "--runs-dir",
-                    str(DEFAULT_RUNS_DIR),
-                    "--run-id",
-                    run_id,
-                ],
-                stdout=log_file,
-                stderr=subprocess.STDOUT,
-            )
+            run_id = _launch_gp_subprocess(parsed)
             st.session_state["selected_run_id"] = run_id
             st.success(_tr("launch_ok", run_id=run_id))
         except Exception as exc:
