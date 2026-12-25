@@ -450,8 +450,10 @@ export const UserGuideEn: React.FC = () => {
                   <tr>
                     <td><strong>Replication seeds</strong></td>
                     <td>
-                      Comma-separated seeds (e.g., <code>101, 202, 303</code>) used to evaluate every candidate multiple
-                      times. Scoring with <code>mean - 0.5 * std</code> filters out lucky single-seed outliers.
+                      Seeds used to evaluate every candidate multiple times. You can switch between{' '}
+                      <b>Start seed + count</b> (generates consecutive integers automatically, e.g., from{' '}
+                      <code>101</code>) and <b>Manual list</b> (comma-separated values, e.g., <code>101, 202, 303</code>).
+                      Scoring with <code>mean - 0.5 * std</code> filters out lucky single-seed outliers.
                     </td>
                   </tr>
                   <tr>
@@ -473,7 +475,103 @@ export const UserGuideEn: React.FC = () => {
             </section>
 
             <section className="docs-card">
-              <h2>3. Reading fitness scores and components</h2>
+              <h2>3. Buttons and controls in the GP panel</h2>
+              <table className="docs-table">
+                <thead>
+                  <tr>
+                    <th>Button / control</th>
+                    <th>Section</th>
+                    <th>What it does</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Settings</strong></td>
+                    <td>Runs &amp; overview</td>
+                    <td>
+                      Opens a modal window displaying the saved configuration of the selected run (algorithm, operators,
+                      replication seeds, fitness weights, and raw JSON).
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Refresh</strong></td>
+                    <td>Runs &amp; overview</td>
+                    <td>
+                      Reloads the latest run status, charts, and logs from disk (<code>genetic/runs/</code>). It only
+                      updates the view and does not restart a failed or finished run.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Auto-refresh</strong></td>
+                    <td>Runs &amp; overview (running)</td>
+                    <td>
+                      Automatically refreshes generation progress and fitness charts every 3 seconds while calibration
+                      is running without blocking button clicks.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Stop</strong></td>
+                    <td>Runs &amp; overview (running)</td>
+                    <td>
+                      Immediately halts the calibration and terminates worker processes. All previously completed
+                      generations (<code>checkpoint.json</code>, <code>history.json</code>, <code>best.json</code>)
+                      remain safely saved for resuming later.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Resume / Retry</strong></td>
+                    <td>Runs &amp; overview (failed / stopped)</td>
+                    <td>
+                      Continues a stopped run in place from the next generation using its saved population checkpoint
+                      (<code>checkpoint.json</code>). For a run that failed at generation 0, restarts it in the same
+                      folder without creating a duplicate.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Delete</strong></td>
+                    <td>Runs &amp; overview (done / failed / stopped)</td>
+                    <td>
+                      Removes the selected run directory from <code>genetic/runs/</code> without deleting parameter sets
+                      already saved in <code>vespa_results.sqlite</code>.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Send to simulator</strong></td>
+                    <td>Runs &amp; overview</td>
+                    <td>
+                      Saves the run&apos;s best parameter set into <code>vespa_results.sqlite</code> and immediately
+                      enables it for selection in <b>+ New simulation</b>.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Save as default JSON</strong></td>
+                    <td>New calibration</td>
+                    <td>
+                      Writes the current form configuration to <code>genetic/config.default.json</code> so it loads by
+                      default next time.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Launch calibration</strong></td>
+                    <td>New calibration</td>
+                    <td>
+                      Creates a new folder in <code>genetic/runs/</code>, saves the launch JSON, and starts breeding in
+                      the background.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Allowed in simulator</strong></td>
+                    <td>Simulator parameters</td>
+                    <td>
+                      Toggle controlling whether a saved parameter set appears in the simulator&apos;s run creation menu.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section className="docs-card">
+              <h2>4. Reading fitness scores and components</h2>
               <p>
                 Total <b>Fitness</b> lies in <b>0.00..1.00</b> and combines five complementary metrics comparing
                 simulated detected colonies (<b>Y</b>) and occupied extent (<b>N &gt; 0</b>) against historical GBIF
@@ -536,11 +634,12 @@ export const UserGuideEn: React.FC = () => {
                     </td>
                   </tr>
                   <tr>
-                    <td><strong>Active BIO variables</strong></td>
-                    <td>Complexity penalty</td>
+                    <td><strong>BIO climate weights (climate_k)</strong></td>
+                    <td>All 7 active</td>
                     <td>
-                      A 7-bit mask toggles each bioclimatic variable (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17). When
-                      two solutions fit equally well, the simpler one wins, reducing overfitting risk.
+                      The algorithm continuously optimizes <code>climate_k</code> weights for all 7 bioclimatic
+                      variables (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17) simultaneously, without forcing any
+                      variable to a neutral 1.0 via binary masking.
                     </td>
                   </tr>
                 </tbody>

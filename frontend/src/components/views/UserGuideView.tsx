@@ -481,8 +481,9 @@ export const UserGuideView: React.FC = () => {
                   <tr>
                     <td><strong>Ziarna replikacji</strong></td>
                     <td>
-                      Lista seedów (np. <code>101, 202, 303</code>), na których uruchamiany jest każdy kandydat. Ponieważ
-                      symulacja jest losowa, testowanie na 3 replikacjach i użycie oceny{' '}
+                      Zestaw seedów, na których oceniany jest każdy kandydat. Możesz przełączyć tryb między{' '}
+                      <b>Początkowy seed + ilość</b> (automatycznie generuje kolejne liczby, np. od <code>101</code>) a{' '}
+                      <b>Lista ręczna</b> (wartości oddzielone przecinkiem, np. <code>101, 202, 303</code>). Ocena{' '}
                       <code>średnia - 0.5 * odchylenie</code> eliminuje przypadkowo szczęśliwe trafienia.
                     </td>
                   </tr>
@@ -507,7 +508,104 @@ export const UserGuideView: React.FC = () => {
             </section>
 
             <section className="docs-card">
-              <h2>3. Jak czytać wyniki i składowe funkcji oceny (Fitness)</h2>
+              <h2>3. Przyciski i kontrolki w panelu kalibracji GP</h2>
+              <table className="docs-table">
+                <thead>
+                  <tr>
+                    <th>Przycisk / kontrolka</th>
+                    <th>Gdzie się znajduje</th>
+                    <th>Co robi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Ustawienia</strong></td>
+                    <td>Przebiegi i podgląd</td>
+                    <td>
+                      Otwiera okno podglądu pełnych ustawień wybranego przebiegu (algorytm, operatory, seedy replikacji,
+                      wagi funkcji fitness oraz surowy JSON konfiguracji).
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Odśwież</strong></td>
+                    <td>Przebiegi i podgląd</td>
+                    <td>
+                      Ponownie wczytuje z dysku bieżący status, wykres i logi przebiegu z katalogu{' '}
+                      <code>genetic/runs/</code>. Nie uruchamia ponownie zakończonego ani błędnego przebiegu.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Auto-odświeżanie</strong></td>
+                    <td>Przebiegi i podgląd (w trakcie)</td>
+                    <td>
+                      Automatycznie odświeża postęp pokoleń i wykres fitness co 3 sekundy w trakcie liczenia, bez
+                      blokowania kliknięć w pozostałe przyciski.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Zatrzymaj</strong></td>
+                    <td>Przebiegi i podgląd (w trakcie)</td>
+                    <td>
+                      Natychmiast przerywa obliczenia i kończy procesy robocze CPU. Wszystkie ukończone wcześniej
+                      pokolenia (<code>checkpoint.json</code>, <code>history.json</code>, <code>best.json</code>)
+                      pozostają bezpiecznie zapisane i gotowe do wznowienia.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Wznów / Ponów</strong></td>
+                    <td>Przebiegi i podgląd (błąd / zatrzymany)</td>
+                    <td>
+                      Kontynuuje zatrzymany przebieg w tym samym katalogu dokładnie od kolejnego pokolenia na podstawie
+                      zapisanego checkpointu populacji (<code>checkpoint.json</code>). Dla przebiegu przerwanego w
+                      pokoleniu 0 uruchamia go ponownie w miejscu, bez tworzenia duplikatu.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Usuń</strong></td>
+                    <td>Przebiegi i podgląd (zakończony / błąd / zatrzymany)</td>
+                    <td>
+                      Usuwa katalog wybranego przebiegu z <code>genetic/runs/</code>. Zestawy parametrów przekazane
+                      wcześniej do bazy <code>vespa_results.sqlite</code> pozostają nienaruszone.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Przekaż do symulatora</strong></td>
+                    <td>Przebiegi i podgląd</td>
+                    <td>
+                      Zapisuje najlepszy znaleziony zestaw parametrów do bazy <code>vespa_results.sqlite</code> i od
+                      razu udostępnia go w oknie <b>+ Nowa symulacja</b>.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Zapisz jako domyślny JSON</strong></td>
+                    <td>Nowa kalibracja</td>
+                    <td>
+                      Zapisuje bieżące ustawienia formularza do pliku <code>genetic/config.default.json</code>, dzięki
+                      czemu zostaną wczytane jako domyślne przy kolejnym uruchomieniu.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Uruchom kalibrację</strong></td>
+                    <td>Nowa kalibracja</td>
+                    <td>
+                      Tworzy nowy katalog w <code>genetic/runs/</code>, zapisuje konfigurację JSON i uruchamia proces
+                      kalibracji w tle.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Dozwolony w symulatorze</strong></td>
+                    <td>Parametry symulatora</td>
+                    <td>
+                      Przełącznik decydujący, czy dany zapisany zestaw parametrów ma być widoczny na liście wyboru w
+                      symulatorze.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section className="docs-card">
+              <h2>4. Jak czytać wyniki i składowe funkcji oceny (Fitness)</h2>
               <p>
                 Całkowity wynik <b>Fitness</b> mieści się w przedziale <b>0.00..1.00</b> i powstaje jako ważona suma
                 pięciu niezależnych kryteriów porównujących wykryte kolonie symulacji (<b>Y</b>) z danymi historycznymi
@@ -573,12 +671,12 @@ export const UserGuideView: React.FC = () => {
                     </td>
                   </tr>
                   <tr>
-                    <td><strong>Aktywne zmienne BIO</strong></td>
-                    <td>Kara za złożoność</td>
+                    <td><strong>Wagi zmiennych BIO (climate_k)</strong></td>
+                    <td>Wszystkie 7 aktywne</td>
                     <td>
-                      Algorytm posiada maskę bitową włączającą lub wyłączającą każdą z 7 zmiennych klimatycznych
-                      (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17). Jeśli dwie konfiguracje dają podobne dopasowanie,
-                      wygrywa prostsza (z mniejszą liczbą aktywnych zmiennych), co ogranicza ryzyko przeuczenia.
+                      Algorytm optymalizuje ciągłe wagi <code>climate_k</code> jednocześnie dla wszystkich 7 zmiennych
+                      bioklimatycznych modelu (BIO1, BIO3, BIO4, BIO10, BIO12, BIO15, BIO17), bez wymuszania wartości
+                      neutralnej 1.0 maską binarną.
                     </td>
                   </tr>
                 </tbody>

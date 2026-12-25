@@ -1,10 +1,22 @@
 """Core Vespa velutina expansion simulation package backed by C11 engine and SQLite."""
 
+import os
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CLEAN_DB = PROJECT_ROOT / "data"
-DEFAULT_RESULTS_DB = PROJECT_ROOT / "data" / "vespa_results.sqlite"
+
+def _resolve_project_root() -> Path:
+    candidate = Path(__file__).resolve().parents[2]
+    if (candidate / "data").is_dir():
+        return candidate
+    cwd = Path.cwd()
+    if (cwd / "data").is_dir():
+        return cwd
+    return candidate
+
+
+PROJECT_ROOT = _resolve_project_root()
+DEFAULT_CLEAN_DB = Path(os.environ.get("VESPA_CLEAN_DB") or (PROJECT_ROOT / "data"))
+DEFAULT_RESULTS_DB = Path(os.environ.get("VESPA_RESULTS_DB") or (PROJECT_ROOT / "data" / "vespa_results.sqlite"))
 
 BIO_KEYS = ("BIO1", "BIO3", "BIO4", "BIO10", "BIO12", "BIO15", "BIO17")
 BIO_DIVISORS = {
